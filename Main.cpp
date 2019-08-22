@@ -1,0 +1,192 @@
+// make sure the modern opengl headers are included before any others
+//#include <GL/gl.h>
+
+#include <GL/glew.h>
+//#define __gl_h_
+
+#include <Eigen/Core>
+#include <igl/frustum.h>
+#include <igl/get_seconds.h>
+#include <igl/read_triangle_mesh.h>
+//#define GLFW_INCLUDE_GLU
+#include <GLFW/glfw3.h>
+
+#include <chrono>
+#include <iostream>
+#include <string>
+#include <thread>
+
+#include "ShaderManager.h"
+#include "Camera.h"
+
+//test
+// width, height, shader id, vertex array object
+int w = 800, h = 600;
+double highdpi = 1;
+GLuint prog_id = 0;
+GLenum fill_mode = GL_LINE;
+
+GLFWwindow *window;
+
+Camera g_camera;
+ShaderManager g_shaderManager;
+GLuint g_mvpID;
+GLuint g_colorID;
+
+
+void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
+{
+	double xpos, ypos;
+	glfwGetCursorPos(window, &xpos, &ypos);
+	g_camera.SetPos(button,action,xpos,ypos);
+}
+
+void cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
+{
+	g_camera.Move2D(xpos, ypos);
+}
+
+void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+	if (action != GLFW_PRESS)
+		return;
+	switch (key)
+	{
+		case GLFW_KEY_ESCAPE:
+			glfwSetWindowShouldClose(window, GL_TRUE);
+			break;
+		case GLFW_KEY_I:
+			if (fill_mode == GL_LINE)
+				fill_mode = GL_FILL;
+			else if (fill_mode == GL_FILL)
+				fill_mode = GL_POINT;
+			else if (fill_mode == GL_POINT)
+				fill_mode = GL_LINE;
+			glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
+			break;
+		default:
+			break;
+	}
+}
+
+
+int main(int argc, char *argv[])
+{
+  using namespace std;
+
+  if (!glfwInit())
+  {
+    cerr << "Could not initialize glfw" << endl;
+    return EXIT_FAILURE;
+  }
+  const auto &error = [](int error, const char *description) { cerr << description << endl; };
+
+  glfwSetErrorCallback(error);
+  glfwWindowHint(GLFW_SAMPLES, 4);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
+  glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+  glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+  GLFWwindow *window = glfwCreateWindow(w, h, "kDet2", NULL, NULL);
+  if (!window)
+  {
+    glfwTerminate();
+    cerr << "Could not create glfw window" << endl;
+    return EXIT_FAILURE;
+  }
+
+  glfwMakeContextCurrent(window);
+
+  GLenum ret = glewInit();
+  if (!glewIsSupported("GL_VERSION_3_2 "))
+  {
+    fprintf(stderr, "ERROR: Support for necessary OpenGL extensions missing.\n");
+    std::cout << glewGetErrorString(ret) << std::endl;
+    fflush(stderr);
+    return 1;
+  }
+
+  int major, minor, rev;
+  major = glfwGetWindowAttrib(window, GLFW_CONTEXT_VERSION_MAJOR);
+  minor = glfwGetWindowAttrib(window, GLFW_CONTEXT_VERSION_MINOR);
+  rev = glfwGetWindowAttrib(window, GLFW_CONTEXT_REVISION);
+  printf("OpenGL version recieved: %d.%d.%d\n", major, minor, rev);
+  printf("Supported OpenGL is %s\n", (const char *)glGetString(GL_VERSION));
+  printf("Supported GLSL is %s\n", (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION));
+
+  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+  const auto &reshape = [](GLFWwindow *window, int w, int h) { ::w = w, ::h = h; g_camera.SetViewport(0,0,w,h);};
+  glfwSetWindowSizeCallback(window, reshape);
+
+  {
+    int width, height;
+    glfwGetFramebufferSize(window, &width, &height);
+    int width_window, height_window;
+    glfwGetWindowSize(window, &width_window, &height_window);
+    highdpi = width / width_window;
+    reshape(window, width_window, height_window);
+  }
+	glfwSetMouseButtonCallback(window, mouse_button_callback);
+	glfwSetCursorPosCallback(window, cursor_position_callback);	
+	glfwSetKeyCallback(window, key_callback);
+
+  //Setup camera
+	g_camera.SetMode(SPHERE);
+	g_camera.SetPosition(Eigen::Vector3f(0, 0, 20));
+	g_camera.SetLookAt(Eigen::Vector3f(0, 0, 0));
+	g_camera.SetClipping(.1, 1000);
+	g_camera.SetFOV(60.0f);
+
+	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
+
+	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
+	g_shaderManager.AddAttribute("vertexPosition_modelspace");
+	//g_shaderManager.AddAttribute("vertexNormal");
+	g_shaderManager.LinkShaders();
+	g_mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
+	//g_modelID = g_shaderManager.GetUniformLocation("Model");
+	//g_normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
+	//
+	g_colorID = g_shaderManager.GetUniformLocation("ObjectColor");
+	//
+	//g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
+	
+
+  // Main display routine
+  while (!glfwWindowShouldClose(window))
+  {
+    double tic = igl::get_seconds();
+    // clear screen and set viewport
+    glClearColor(0.9, 0.9, 0.9, 0.);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		
+
+		g_camera.Update();
+		g_shaderManager.Use();
+
+		Eigen::Matrix4f projView = g_camera.MVP;
+
+    //obj1.draw(projView);
+    //obj2.draw(projView);
+    //obj3.draw(projView);
+    //obj4.draw(projView);
+
+		g_shaderManager.UnUse();
+
+    glfwSwapBuffers(window);
+
+    {
+      glfwPollEvents();
+      // In microseconds
+      double duration = 1000000. * (igl::get_seconds() - tic);
+      const double min_duration = 1000000. / 60.;
+      if (duration < min_duration)
+      {
+        std::this_thread::sleep_for(std::chrono::microseconds((int)(min_duration - duration)));
+      }
+    }
+  }
+  glfwDestroyWindow(window);
+  glfwTerminate();
+  return EXIT_SUCCESS;
+}
