@@ -7,8 +7,9 @@ public:
   ShaderManager();
   ~ShaderManager();
 
-  void CompileShaders(const std::string& vertexShaderFilePath,
-      const std::string& fragmentShaderFilepath);
+  void CompileShaders(const std::string& vertexShaderFilepath,
+      const std::string& fragmentShaderFilepath,
+			const std::string& geometryShaderFilepath = "");
 
   void LinkShaders();
 
@@ -28,4 +29,5 @@ private:
 
   GLuint m_vertexShaderID;
   GLuint m_fragmentShaderID;
+  GLuint m_geometryShaderID;
 };

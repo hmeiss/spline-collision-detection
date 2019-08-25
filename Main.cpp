@@ -19,6 +19,8 @@
 #include "ShaderManager.h"
 #include "Camera.h"
 
+#include "Bezier.h"
+
 //test
 // width, height, shader id, vertex array object
 int w = 800, h = 600;
@@ -132,14 +134,14 @@ int main(int argc, char *argv[])
 
   //Setup camera
 	g_camera.SetMode(SPHERE);
-	g_camera.SetPosition(Eigen::Vector3f(0, 0, 20));
+	g_camera.SetPosition(Eigen::Vector3f(0, 0, 5));
 	g_camera.SetLookAt(Eigen::Vector3f(0, 0, 0));
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(60.0f);
 
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
-	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
+	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag", "shader/Spline_SurfaceOfRevolution.geom");
 	g_shaderManager.AddAttribute("vertexPosition_modelspace");
 	//g_shaderManager.AddAttribute("vertexNormal");
 	g_shaderManager.LinkShaders();
@@ -151,6 +153,13 @@ int main(int argc, char *argv[])
 	//
 	//g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
+	Bezier testCurve(Eigen::Vector4f(0,0,0,1),
+			Eigen::Vector4f(0,1,0,1),
+			Eigen::Vector4f(1,1,0,1),
+			Eigen::Vector4f(1,0,0,1));
+	testCurve.m_colorID = g_colorID;
+	testCurve.m_mvpID = g_mvpID;
+	testCurve.m_color = {1.0, 0.0, 0.0, 1.0};	
 
   // Main display routine
   while (!glfwWindowShouldClose(window))
@@ -170,6 +179,7 @@ int main(int argc, char *argv[])
     //obj2.draw(projView);
     //obj3.draw(projView);
     //obj4.draw(projView);
+		testCurve.Draw(projView);
 
 		g_shaderManager.UnUse();
 

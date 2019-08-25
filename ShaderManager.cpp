@@ -6,8 +6,8 @@
 
 //The : _numAttributes(0) ect. is an Initialization list. It is a better way to Initialize variables, since it avoids an extra copy.
 ShaderManager::ShaderManager() :
-    m_numAttributes(0), m_programID(0), m_vertexShaderID(0), m_fragmentShaderID(
-        0)
+    m_numAttributes(0), m_programID(0), m_vertexShaderID(0), 
+		m_fragmentShaderID(0), m_geometryShaderID(0)
 {
 }
 
@@ -17,7 +17,8 @@ ShaderManager::~ShaderManager()
 
 //Compiles the shaders into a form that your GPU can understand
 void ShaderManager::CompileShaders(const std::string& vertexShaderFilePath,
-    const std::string& fragmentShaderFilepath)
+    const std::string& fragmentShaderFilepath,
+		const std::string& geometryShaderFilepath)
 {
   //Vertex and fragment shaders are successfully compiled.
   //Now time to link them together into a program.
@@ -38,6 +39,17 @@ void ShaderManager::CompileShaders(const std::string& vertexShaderFilePath,
     std::cout << ("Fragment shader failed to be created!") << std::endl;
   }
 
+	if (geometryShaderFilepath != "")
+	{
+		m_geometryShaderID = glCreateShader(GL_GEOMETRY_SHADER);
+		if (m_geometryShaderID == 0)
+		{
+			std::cout << ("Geometry shader failed to be created!") << std::endl;
+		}
+		else
+			CompileShader(geometryShaderFilepath, m_geometryShaderID);
+	}
+
   //Compile each shader
   CompileShader(vertexShaderFilePath, m_vertexShaderID);
   CompileShader(fragmentShaderFilepath, m_fragmentShaderID);
@@ -48,6 +60,9 @@ void ShaderManager::LinkShaders()
   //Attach our shaders to our program
   glAttachShader(m_programID, m_vertexShaderID);
   glAttachShader(m_programID, m_fragmentShaderID);
+
+	if (m_geometryShaderID != 0)
+		glAttachShader(m_programID, m_geometryShaderID);
 
   //Link our program
   glLinkProgram(m_programID);
@@ -69,6 +84,8 @@ void ShaderManager::LinkShaders()
     //Don't leak shaders either.
     glDeleteShader(m_vertexShaderID);
     glDeleteShader(m_fragmentShaderID);
+		if (m_geometryShaderID != 0)
+			glDeleteShader(m_geometryShaderID);
 
     //print the error log and quit
     std::printf("%s\n", &(errorLog[0]));
@@ -78,8 +95,12 @@ void ShaderManager::LinkShaders()
   //Always detach shaders after a successful link.
   glDetachShader(m_programID, m_vertexShaderID);
   glDetachShader(m_programID, m_fragmentShaderID);
+	if (m_geometryShaderID != 0)
+		glDetachShader(m_programID, m_geometryShaderID);
   glDeleteShader(m_vertexShaderID);
   glDeleteShader(m_fragmentShaderID);
+	if (m_geometryShaderID != 0)
+		glDeleteShader(m_geometryShaderID);
 }
 
 //Adds an attribute to our shader. SHould be called between compiling and linking.
