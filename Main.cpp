@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
 
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
-	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag", "shader/Spline_SurfaceOfRevolution.geom");
+	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
 	g_shaderManager.AddAttribute("vertexPosition_modelspace");
 	//g_shaderManager.AddAttribute("vertexNormal");
 	g_shaderManager.LinkShaders();
@@ -153,13 +153,16 @@ int main(int argc, char *argv[])
 	//
 	//g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
-	Bezier testCurve(Eigen::Vector4f(0,0,0,1),
-			Eigen::Vector4f(0,1,0,1),
-			Eigen::Vector4f(1,1,0,1),
-			Eigen::Vector4f(1,0,0,1));
+	Bezier testCurve(Eigen::Vector3f(0,0,0),
+			Eigen::Vector3f(0,1,0),
+			Eigen::Vector3f(1,1,0),
+			Eigen::Vector3f(1,0,0));
 	testCurve.m_colorID = g_colorID;
 	testCurve.m_mvpID = g_mvpID;
 	testCurve.m_color = {1.0, 0.0, 0.0, 1.0};	
+
+	testCurve.InterpolateSpline();
+	testCurve.BufferSpline();
 
   // Main display routine
   while (!glfwWindowShouldClose(window))
@@ -179,7 +182,7 @@ int main(int argc, char *argv[])
     //obj2.draw(projView);
     //obj3.draw(projView);
     //obj4.draw(projView);
-		testCurve.Draw(projView);
+		testCurve.DrawSpline(projView);
 
 		g_shaderManager.UnUse();
 

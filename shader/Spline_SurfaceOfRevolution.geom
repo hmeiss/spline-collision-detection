@@ -8,7 +8,7 @@ uniform mat4 ModelViewProjection;
 //out vec4 vertex;
 
 
-const int nSegments = 15;
+const int nSegments = 5;
 const int nSegmentsSurface = 5;
 const float PI = 3.14159263;
 

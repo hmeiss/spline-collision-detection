@@ -1,7 +1,7 @@
 #version 330 core
 
 // Input vertex data, different for all executions of this shader.
-in vec4 vertexPosition_modelspace;
+in vec3 vertexPosition_modelspace;
 //in vec3 vertexNormal;
 
 
@@ -16,8 +16,8 @@ uniform mat4 ModelViewProjection;
 void main(){
 
 	// Output position of the vertex, in clip space : MVP * position
-	//gl_Position = ModelViewProjection * vertexPosition_modelspace;
-	gl_Position = vertexPosition_modelspace;
+	gl_Position = ModelViewProjection * vec4(vertexPosition_modelspace, 1.0);
+	//gl_Position = vertexPosition_modelspace;
 
 	//FragPos = vec3(Model * vec4(vertexPosition_modelspace,1));
 

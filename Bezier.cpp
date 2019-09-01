@@ -1,33 +1,50 @@
 #include "Bezier.h"
 #include <iostream>
 
-Bezier::Bezier(Eigen::Vector4f p0, Eigen::Vector4f p1, Eigen::Vector4f p2, Eigen::Vector4f p3) :
-	m_p0(p0), m_p1(p1), m_p2(p2), m_p3(p3), m_vertices{p0,p1,p2,p3}
+Bezier::Bezier(Eigen::Vector3f p0, Eigen::Vector3f p1, Eigen::Vector3f p2, Eigen::Vector3f p3) :
+	m_p0(p0), m_p1(p1), m_p2(p2), m_p3(p3), m_vertices{p0,p1,p2,p3}, m_nSegments(30)
 {
 	m_model = Eigen::Affine3f::Identity();
-	Init();
+	//Init();
 }
 
 Bezier::~Bezier()
 {
 }
 
+Eigen::Vector3f getPointOnBezier(float delta, int i, Eigen::Vector3f P0, Eigen::Vector3f P1, Eigen::Vector3f P2, Eigen::Vector3f P3)
+{
+    float t = delta * float(i);
+    float t2 = t * t;
+    float one_minus_t = 1.0 - t;
+    float one_minus_t2 = one_minus_t * one_minus_t;
+    return (P0 * one_minus_t2 * one_minus_t + P1 * 3.0 * t * one_minus_t2 + P2 * 3.0 * t2 * one_minus_t + P3 * t2 * t);
+}
 
-void Bezier::Init()
+void Bezier::InterpolateSpline()
+{
+	float delta = 1.0 / float(m_nSegments);
+	for(int i=0;i<=m_nSegments;i++)
+	{
+		m_splinePoints.emplace_back(getPointOnBezier(delta, i, m_p0, m_p1, m_p2, m_p3));
+	}
+}
+
+void Bezier::BufferSpline()
 {
 	glGenVertexArrays(1, &m_VAO);
 	GLuint VBO;
 	glGenBuffers(1, &VBO);
 	glBindVertexArray(m_VAO);
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, 4 * sizeof(float)*m_vertices.size(), m_vertices[0].data(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float)*m_splinePoints.size(), m_splinePoints[0].data(), GL_STATIC_DRAW);
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), (GLvoid*)0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 }
 
-void Bezier::Draw(Eigen::Matrix4f viewProjection)
+void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
 {
 	Eigen::Matrix4f mvp = viewProjection * m_model.matrix();
 	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
@@ -35,6 +52,6 @@ void Bezier::Draw(Eigen::Matrix4f viewProjection)
 	glUniform4fv(m_colorID, 1, m_color.data());
 
 	glBindVertexArray(m_VAO);
-	glDrawArrays(GL_LINE_STRIP_ADJACENCY, 0, m_vertices.size());
+	glDrawArrays(GL_LINE_STRIP, 0, m_splinePoints.size());
 	glBindVertexArray(0);
 }
