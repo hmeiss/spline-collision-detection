@@ -30,4 +30,7 @@ public:
 	void BufferSpline();
 	void DrawSpline(Eigen::Matrix4f viewProjection);
 
+	void InterpolateRod();
+	void BufferRod();
+	void DrawRod(Eigen::Matrix4f viewProjection);
 };

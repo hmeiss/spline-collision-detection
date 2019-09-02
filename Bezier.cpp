@@ -55,3 +55,17 @@ void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
 	glDrawArrays(GL_LINE_STRIP, 0, m_splinePoints.size());
 	glBindVertexArray(0);
 }
+
+void Bezier::InterpolateRod()
+{
+
+}
+
+void Bezier::BufferRod()
+{
+}
+
+void DrawRod(Eigen::Matrix4f viewProjection)
+{
+
+}
