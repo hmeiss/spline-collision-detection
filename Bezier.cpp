@@ -56,9 +56,28 @@ void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
 	glBindVertexArray(0);
 }
 
+/*
+ * Move circle along sampled spline points and generate triangles (unindexed)
+ */
 void Bezier::InterpolateRod()
 {
+	Circle circle(1.0);
+	circle.InterpolateCircle();
 
+	for (int i=1; i<m_splinePoints.size()-1; i++)
+	{
+		Eigen::Vector3f t = (m_splinePoints[i+1] - m_splinePoints[i-1]).normalized();			
+		Eigen::Vector3f bi = t.cross(Eigen::Vector3f(0, 1, 0)).normalized();
+		Eigen::Vector3f other = t.cross(bi).normalized();
+		Eigen::Matrix3f basis;
+		basis.col(0) = bi;
+		basis.col(1) = t;
+		basis.col(2) = other;
+		for (Eigen::Vector3f cP : circle.m_circlePoints)
+		{
+			Eigen::Vector3f newP = basis * cP + m_splinePoint[i];
+		}
+	}
 }
 
 void Bezier::BufferRod()

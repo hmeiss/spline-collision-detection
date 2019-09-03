@@ -3,6 +3,8 @@
 #include <GL/glew.h>
 #include <Eigen/Dense>
 
+#include "Circle.h"
+
 class Bezier
 {
 public:
