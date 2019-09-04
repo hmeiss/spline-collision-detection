@@ -32,10 +32,10 @@ void Bezier::InterpolateSpline()
 
 void Bezier::BufferSpline()
 {
-	glGenVertexArrays(1, &m_VAO);
+	glGenVertexArrays(1, &m_VAO_Line);
 	GLuint VBO;
 	glGenBuffers(1, &VBO);
-	glBindVertexArray(m_VAO);
+	glBindVertexArray(m_VAO_Line);
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float)*m_splinePoints.size(), m_splinePoints[0].data(), GL_STATIC_DRAW);
 	glEnableVertexAttribArray(0);
@@ -51,7 +51,7 @@ void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
 
 	glUniform4fv(m_colorID, 1, m_color.data());
 
-	glBindVertexArray(m_VAO);
+	glBindVertexArray(m_VAO_Line);
 	glDrawArrays(GL_LINE_STRIP, 0, m_splinePoints.size());
 	glBindVertexArray(0);
 }
@@ -64,27 +64,61 @@ void Bezier::InterpolateRod()
 	Circle circle(1.0);
 	circle.InterpolateCircle();
 
-	for (int i=1; i<m_splinePoints.size()-1; i++)
+	std::vector<Eigen::Vector3f> circlePointsTransformed;
+	circlePointsTransformed.reserve(circle.m_circlePoints.size());
+
+	for (int i=1; i<m_splinePoints.size(); i++)
 	{
-		Eigen::Vector3f t = (m_splinePoints[i+1] - m_splinePoints[i-1]).normalized();			
+		Eigen::Vector3f t = (m_splinePoints[i] - m_splinePoints[i-1]).normalized();			
 		Eigen::Vector3f bi = t.cross(Eigen::Vector3f(0, 1, 0)).normalized();
 		Eigen::Vector3f other = t.cross(bi).normalized();
 		Eigen::Matrix3f basis;
 		basis.col(0) = bi;
 		basis.col(1) = t;
 		basis.col(2) = other;
-		for (Eigen::Vector3f cP : circle.m_circlePoints)
+		for (int j=1; j<circle.m_circlePoints.size(); j++)
 		{
-			Eigen::Vector3f newP = basis * cP + m_splinePoint[i];
+			Eigen::Vector3f P1 = basis * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
+			Eigen::Vector3f P2 = basis * circle.m_circlePoints[j-1] + m_splinePoints[i];
+			Eigen::Vector3f P3 = basis * circle.m_circlePoints[j] + m_splinePoints[i-1];
+			Eigen::Vector3f P4 = basis * circle.m_circlePoints[j] + m_splinePoints[i];
+
+			//Eigen::Vector3f newP = basis * cP + m_splinePoints[i];
+			//circlePointsTransformed.push_back(newP);
+			
+			m_triangleVerticesRod.push_back(P1);
+			m_triangleVerticesRod.push_back(P2);
+			m_triangleVerticesRod.push_back(P3);
+
+			m_triangleVerticesRod.push_back(P2);
+			m_triangleVerticesRod.push_back(P4);
+			m_triangleVerticesRod.push_back(P3);
 		}
 	}
 }
 
 void Bezier::BufferRod()
 {
+	glGenVertexArrays(1, &m_VAO_Rod);
+	GLuint VBO;
+	glGenBuffers(1, &VBO);
+	glBindVertexArray(m_VAO_Rod);
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleVerticesRod.size(), m_triangleVerticesRod[0].data(), GL_STATIC_DRAW);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
 }
 
-void DrawRod(Eigen::Matrix4f viewProjection)
+void Bezier::DrawRod(Eigen::Matrix4f viewProjection)
 {
+	Eigen::Matrix4f mvp = viewProjection * m_model.matrix();
+	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
 
+	glUniform4fv(m_colorID, 1, m_color.data());
+
+	glBindVertexArray(m_VAO_Rod);
+	glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());
+	glBindVertexArray(0);
 }

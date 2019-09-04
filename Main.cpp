@@ -164,6 +164,9 @@ int main(int argc, char *argv[])
 	testCurve.InterpolateSpline();
 	testCurve.BufferSpline();
 
+	testCurve.InterpolateRod();
+	testCurve.BufferRod();
+
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
@@ -183,6 +186,8 @@ int main(int argc, char *argv[])
     //obj3.draw(projView);
     //obj4.draw(projView);
 		testCurve.DrawSpline(projView);
+
+		testCurve.DrawRod(projView);
 
 		g_shaderManager.UnUse();
 

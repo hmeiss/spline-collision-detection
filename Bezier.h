@@ -17,7 +17,8 @@ public:
  	Eigen::Vector3f m_p2;
  	Eigen::Vector3f m_p3;
 
-	GLuint m_VAO;
+	GLuint m_VAO_Line;
+	GLuint m_VAO_Rod;
 	GLuint m_mvpID;
 	GLuint m_colorID;
 
@@ -27,6 +28,8 @@ public:
 
 	std::vector<Eigen::Vector3f> m_splinePoints;
 	int m_nSegments;
+
+	std::vector<Eigen::Vector3f> m_triangleVerticesRod;
 
 	void InterpolateSpline();
 	void BufferSpline();
