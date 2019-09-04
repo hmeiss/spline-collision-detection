@@ -23,7 +23,7 @@ Circle::~Circle()
 void Circle::InterpolateCircle()
 {
 	float delta = 2 * M_PI / float(m_nSegments);
-	for(int i=0;i<m_nSegments;i++)
+	for(int i=0;i<=m_nSegments;i++)
 	{
 		float angle = delta * i;
 		m_circlePoints.emplace_back(Eigen::Vector3f(m_radius * std::sin(angle), 0, -m_radius * std::cos(angle)));

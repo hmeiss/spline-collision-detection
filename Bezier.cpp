@@ -56,36 +56,56 @@ void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
 	glBindVertexArray(0);
 }
 
+void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vector3f>& pointsOut)
+{
+	// Calc gradient between first,last (n-2 points)
+	size_t n = pointsIn.size();
+	for (int i=1; i<n-1; i++)
+	{
+		pointsOut.emplace_back(pointsIn[i+1] - pointsIn[i-1]);
+	}
+	// Now add gradient for first and last point 
+	pointsOut.insert(pointsOut.begin(), pointsIn[1]-pointsIn[0]);
+	pointsOut.push_back(pointsIn[n-1]-pointsIn[n-2]);
+}
+
 /*
  * Move circle along sampled spline points and generate triangles (unindexed)
  */
 void Bezier::InterpolateRod()
 {
-	Circle circle(1.0);
+	Circle circle(0.1);
 	circle.InterpolateCircle();
 
-	std::vector<Eigen::Vector3f> circlePointsTransformed;
-	circlePointsTransformed.reserve(circle.m_circlePoints.size());
+	std::vector<Eigen::Vector3f> gradient;
+	gradient.reserve(m_splinePoints.size());
+	CalcGradient(m_splinePoints, gradient);
 
 	for (int i=1; i<m_splinePoints.size(); i++)
 	{
-		Eigen::Vector3f t = (m_splinePoints[i] - m_splinePoints[i-1]).normalized();			
-		Eigen::Vector3f bi = t.cross(Eigen::Vector3f(0, 1, 0)).normalized();
-		Eigen::Vector3f other = t.cross(bi).normalized();
-		Eigen::Matrix3f basis;
-		basis.col(0) = bi;
-		basis.col(1) = t;
-		basis.col(2) = other;
+		//Eigen::Vector3f t = (m_splinePoints[i] - m_splinePoints[i-1]).normalized();			
+		Eigen::Vector3f t = (gradient[i]).normalized();			
+		Eigen::Vector3f bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+		Eigen::Vector3f other = (t.cross(bi)).normalized();
+		Eigen::Matrix3f basisCurrent;
+		basisCurrent.col(0) = bi;
+		basisCurrent.col(1) = t;
+		basisCurrent.col(2) = other;
+
+		t = (gradient[i-1]).normalized();			
+		bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+		other = (t.cross(bi)).normalized();
+		Eigen::Matrix3f basisLast;
+		basisLast.col(0) = bi;
+		basisLast.col(1) = t;
+		basisLast.col(2) = other;
 		for (int j=1; j<circle.m_circlePoints.size(); j++)
 		{
-			Eigen::Vector3f P1 = basis * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
-			Eigen::Vector3f P2 = basis * circle.m_circlePoints[j-1] + m_splinePoints[i];
-			Eigen::Vector3f P3 = basis * circle.m_circlePoints[j] + m_splinePoints[i-1];
-			Eigen::Vector3f P4 = basis * circle.m_circlePoints[j] + m_splinePoints[i];
+			Eigen::Vector3f P1 = basisLast * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
+			Eigen::Vector3f P2 = basisCurrent * circle.m_circlePoints[j-1] + m_splinePoints[i];
+			Eigen::Vector3f P3 = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
+			Eigen::Vector3f P4 = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
 
-			//Eigen::Vector3f newP = basis * cP + m_splinePoints[i];
-			//circlePointsTransformed.push_back(newP);
-			
 			m_triangleVerticesRod.push_back(P1);
 			m_triangleVerticesRod.push_back(P2);
 			m_triangleVerticesRod.push_back(P3);

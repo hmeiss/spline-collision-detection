@@ -89,7 +89,7 @@ int main(int argc, char *argv[])
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-  GLFWwindow *window = glfwCreateWindow(w, h, "kDet2", NULL, NULL);
+  GLFWwindow *window = glfwCreateWindow(w, h, "Spline Collision Detection | Demo", NULL, NULL);
   if (!window)
   {
     glfwTerminate();
