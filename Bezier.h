@@ -4,6 +4,7 @@
 #include <Eigen/Dense>
 
 #include "Circle.h"
+#include "NewtonSolver.h"
 
 class Bezier
 {

@@ -20,6 +20,7 @@
 #include "Camera.h"
 
 #include "Bezier.h"
+#include "NewtonSolver.h"
 
 //test
 // width, height, shader id, vertex array object
@@ -71,10 +72,23 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 	}
 }
 
+float f(float x)
+{
+	 return x*x*x - x*x + 2;
+}
+
+float fprime(float x)
+{
+	return 3*x*x - 2*x;
+}
+
 
 int main(int argc, char *argv[])
 {
   using namespace std;
+
+	NewtonSolver<float> eq(f,fprime, 0.001);
+	std::cout << "Solved root x=" << eq.Solve(20.0) << std::endl;
 
   if (!glfwInit())
   {
