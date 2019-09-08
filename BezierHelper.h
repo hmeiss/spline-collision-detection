@@ -10,11 +10,25 @@ public:
 	Bezier& m_bezier2;
 
 	float t1, t2;
+	std::vector<std::tuple<float, Eigen::Vector3f, Eigen::Vector3f>> m_results;
+	std::vector<Eigen::Vector3f> m_lines;
 
-	BezierDistance(Bezier& b1, Bezier& b2);
+	GLuint m_VAO_Line;
+	GLuint m_VBO;
+	GLuint m_mvpID;
+	GLuint m_colorID;
+
+	Eigen::Affine3f m_model;
+	Eigen::Vector4f m_color;
+
+	BezierDistance(Bezier& b1, Bezier& b2, unsigned int maxSegments);
 
 	float Solve();
-	void Draw();
+
+	void DistSampleCPU(int nSegments, float distLarger);
+
+	void GenerateLines();
+	void Draw(Eigen::Matrix4f viewProjection);
 };
 
 #endif

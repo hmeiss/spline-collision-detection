@@ -21,6 +21,7 @@
 
 #include "Bezier.h"
 #include "NewtonSolver.h"
+#include "BezierHelper.h"
 
 //test
 // width, height, shader id, vertex array object
@@ -87,8 +88,8 @@ int main(int argc, char *argv[])
 {
   using namespace std;
 
-	NewtonSolver<float> eq(f,fprime, 0.001);
-	std::cout << "Solved root x=" << eq.Solve(20.0) << std::endl;
+	//NewtonSolver<float> eq(f,fprime, 0.001);
+	//std::cout << "Solved root x=" << eq.Solve(20.0) << std::endl;
 
   if (!glfwInit())
   {
@@ -167,19 +168,40 @@ int main(int argc, char *argv[])
 	//
 	//g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
-	Bezier testCurve(Eigen::Vector3f(0,0,0),
+	Bezier curve1(Eigen::Vector3f(0,0,0),
 			Eigen::Vector3f(0,1,0),
 			Eigen::Vector3f(1,1,0),
 			Eigen::Vector3f(1,0,0));
-	testCurve.m_colorID = g_colorID;
-	testCurve.m_mvpID = g_mvpID;
-	testCurve.m_color = {1.0, 0.0, 0.0, 1.0};	
+	curve1.m_colorID = g_colorID;
+	curve1.m_mvpID = g_mvpID;
+	curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
+	curve1.m_radiusRod = 0.2;
 
-	testCurve.InterpolateSpline();
-	testCurve.BufferSpline();
+	curve1.InterpolateSpline();
+	curve1.BufferSpline();
+	curve1.InterpolateRod();
+	curve1.BufferRod();
 
-	testCurve.InterpolateRod();
-	testCurve.BufferRod();
+	Bezier curve2(Eigen::Vector3f(0,0,0.1),
+			Eigen::Vector3f(0,1,-0.45),
+			Eigen::Vector3f(1,1,-0.45),
+			Eigen::Vector3f(1,0,0.1));
+	curve2.m_colorID = g_colorID;
+	curve2.m_mvpID = g_mvpID;
+	curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+	curve2.m_radiusRod = 0.05;
+
+	curve2.InterpolateSpline();
+	curve2.BufferSpline();
+	curve2.InterpolateRod();
+	curve2.BufferRod();
+
+	BezierDistance curveCollision(curve1, curve2, 100);
+	curveCollision.m_colorID = g_colorID;
+	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+	curveCollision.DistSampleCPU(100, curve1.m_radiusRod - curve2.m_radiusRod); 
+	curveCollision.GenerateLines();
+	//std::cout << curveCollision.m_results.size() << std::endl;
 
   // Main display routine
   while (!glfwWindowShouldClose(window))
@@ -199,9 +221,12 @@ int main(int argc, char *argv[])
     //obj2.draw(projView);
     //obj3.draw(projView);
     //obj4.draw(projView);
-		testCurve.DrawSpline(projView);
+		curve1.DrawSpline(projView);
+		curve1.DrawRod(projView);
+		curve2.DrawSpline(projView);
+		curve2.DrawRod(projView);
 
-		testCurve.DrawRod(projView);
+		curveCollision.Draw(projView);
 
 		g_shaderManager.UnUse();
 

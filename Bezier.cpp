@@ -2,23 +2,21 @@
 #include <iostream>
 
 Bezier::Bezier(Eigen::Vector3f p0, Eigen::Vector3f p1, Eigen::Vector3f p2, Eigen::Vector3f p3) :
-	m_p0(p0), m_p1(p1), m_p2(p2), m_p3(p3), m_vertices{p0,p1,p2,p3}, m_nSegments(30)
+	m_p0(p0), m_p1(p1), m_p2(p2), m_p3(p3), m_nSegments(30), m_radiusRod(0.1)
 {
 	m_model = Eigen::Affine3f::Identity();
-	//Init();
 }
 
 Bezier::~Bezier()
 {
 }
 
-Eigen::Vector3f getPointOnBezier(float delta, int i, Eigen::Vector3f P0, Eigen::Vector3f P1, Eigen::Vector3f P2, Eigen::Vector3f P3)
+Eigen::Vector3f Bezier::operator()(float t)
 {
-    float t = delta * float(i);
     float t2 = t * t;
     float one_minus_t = 1.0 - t;
     float one_minus_t2 = one_minus_t * one_minus_t;
-    return (P0 * one_minus_t2 * one_minus_t + P1 * 3.0 * t * one_minus_t2 + P2 * 3.0 * t2 * one_minus_t + P3 * t2 * t);
+    return (m_p0 * one_minus_t2 * one_minus_t + m_p1 * 3.0 * t * one_minus_t2 + m_p2 * 3.0 * t2 * one_minus_t + m_p3 * t2 * t);
 }
 
 void Bezier::InterpolateSpline()
@@ -26,7 +24,7 @@ void Bezier::InterpolateSpline()
 	float delta = 1.0 / float(m_nSegments);
 	for(int i=0;i<=m_nSegments;i++)
 	{
-		m_splinePoints.emplace_back(getPointOnBezier(delta, i, m_p0, m_p1, m_p2, m_p3));
+		m_splinePoints.emplace_back((*this)(delta * i));
 	}
 }
 
@@ -74,7 +72,7 @@ void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vec
  */
 void Bezier::InterpolateRod()
 {
-	Circle circle(0.1);
+	Circle circle(m_radiusRod);
 	circle.InterpolateCircle();
 
 	std::vector<Eigen::Vector3f> gradient;

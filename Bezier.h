@@ -1,3 +1,6 @@
+#ifndef BEZIER_H
+#define BEZIER_H
+
 #include <string>
 #include <vector>
 #include <GL/glew.h>
@@ -24,13 +27,15 @@ public:
 	GLuint m_colorID;
 
 	Eigen::Affine3f m_model;
-	std::vector<Eigen::Vector3f> m_vertices;
-	std::vector<float> m_color;
+	Eigen::Vector4f m_color;
 
 	std::vector<Eigen::Vector3f> m_splinePoints;
 	int m_nSegments;
 
 	std::vector<Eigen::Vector3f> m_triangleVerticesRod;
+	float m_radiusRod;
+
+	Eigen::Vector3f operator()(float t);
 
 	void InterpolateSpline();
 	void BufferSpline();
@@ -40,3 +45,5 @@ public:
 	void BufferRod();
 	void DrawRod(Eigen::Matrix4f viewProjection);
 };
+
+#endif
