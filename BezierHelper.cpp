@@ -58,17 +58,41 @@ float BezierDistance::Solve()
 void BezierDistance::GenerateLines()
 {
 	m_lines.clear();
-	Eigen::Affine3f worldToModel1 = m_bezier1.m_model.inverse();
-	Eigen::Affine3f worldToModel2 = m_bezier2.m_model.inverse();
-	//for (auto e : m_results)
-	//{
-	//	m_lines.emplace_back(worldToModel1 * std::get<1>(e));
-	//	m_lines.emplace_back(worldToModel2 * std::get<2>(e));
-	//}
+	//Eigen::Affine3f worldToModel1 = m_bezier1.m_model.inverse();
+	//Eigen::Affine3f worldToModel2 = m_bezier2.m_model.inverse();
 	for (auto e : m_results)
 	{
 		m_lines.emplace_back(std::get<1>(e));
 		m_lines.emplace_back(std::get<2>(e));
+	}
+}
+
+void BezierDistance::GenerateLinesFromSurface()
+{
+	m_lines.clear();
+	//Eigen::Affine3f worldToModel1 = m_bezier1.m_model.inverse();
+	//Eigen::Affine3f worldToModel2 = m_bezier2.m_model.inverse();
+	
+	//float r1 = m_bezier1.m_radiusRod * m_bezier1.m_radiusRod; 
+	//float r2 = m_bezier2.m_radiusRod * m_bezier2.m_radiusRod; 
+	float r1 = m_bezier1.m_radiusRod;
+	float r2 = m_bezier2.m_radiusRod;
+	
+	for (auto e : m_results)
+	{
+		Eigen::Vector3f firstPoint, secondPoint;
+		Eigen::Vector3f p1 = std::get<1>(e);
+		Eigen::Vector3f p2 = std::get<2>(e);
+
+		float dist = (p2-p1).norm();
+
+		float t1 = r1 / dist;
+		firstPoint = p1 + t1 * (p2-p1);
+		float t2 = (dist-r2) / dist;
+		secondPoint = p1 + t2 * (p2-p1);
+
+		m_lines.emplace_back(firstPoint);
+		m_lines.emplace_back(secondPoint);
 	}
 }
 

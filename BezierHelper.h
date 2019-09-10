@@ -28,6 +28,7 @@ public:
 	void DistSampleCPU(int nSegments, float distLarger);
 
 	void GenerateLines();
+	void GenerateLinesFromSurface();
 	void Draw(Eigen::Matrix4f viewProjection);
 };
 

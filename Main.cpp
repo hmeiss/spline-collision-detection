@@ -174,8 +174,9 @@ int main(int argc, char *argv[])
 			Eigen::Vector3f(1,0,0));
 	curve1.m_colorID = g_colorID;
 	curve1.m_mvpID = g_mvpID;
-	curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
+	curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
 	curve1.m_radiusRod = 0.2;
+	curve1.m_nSegments = 30;
 
 	curve1.InterpolateSpline();
 	curve1.BufferSpline();
@@ -183,24 +184,29 @@ int main(int argc, char *argv[])
 	curve1.BufferRod();
 
 	Bezier curve2(Eigen::Vector3f(0,0,0.1),
-			Eigen::Vector3f(0,1,-0.45),
-			Eigen::Vector3f(1,1,-0.45),
+			Eigen::Vector3f(0,0.8,-0.45),
+			Eigen::Vector3f(1,0.8,-0.45),
 			Eigen::Vector3f(1,0,0.1));
 	curve2.m_colorID = g_colorID;
 	curve2.m_mvpID = g_mvpID;
-	curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+	curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
 	curve2.m_radiusRod = 0.05;
+	curve2.m_nSegments = 30;
 
 	curve2.InterpolateSpline();
 	curve2.BufferSpline();
 	curve2.InterpolateRod();
 	curve2.BufferRod();
 
-	BezierDistance curveCollision(curve1, curve2, 100);
+	BezierDistance curveCollision(curve2, curve1, 100);
 	curveCollision.m_colorID = g_colorID;
 	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-	curveCollision.DistSampleCPU(100, curve1.m_radiusRod - curve2.m_radiusRod); 
-	curveCollision.GenerateLines();
+	auto start = std::chrono::high_resolution_clock::now();
+	curveCollision.DistSampleCPU(100, curve2.m_radiusRod - curve1.m_radiusRod); 
+	auto end = std::chrono::high_resolution_clock::now();
+	std::cout << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
+	//curveCollision.GenerateLines();
+	curveCollision.GenerateLinesFromSurface();
 	//std::cout << curveCollision.m_results.size() << std::endl;
 
   // Main display routine
