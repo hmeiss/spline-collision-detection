@@ -105,38 +105,39 @@ void BezierDistance::FindIntervals(int nBroadSegments, float distLarger, std::ve
 void BezierDistance::DistAdaptiveSampleCPU(int nBroadSegments, int nNarrowSegments, float distLarger)
 {
 	std::vector<float> intervals;
-	FindIntervals(10, distLarger, intervals);
+	FindIntervals(nBroadSegments, distLarger, intervals);
 	//std::cout << intervals.size() << std::endl;
 
-	//float delta = 1.0 / float(nNarrowSegments);
+	float delta1 = (intervals[2]-intervals[0]) / float(nNarrowSegments);
+	float delta2 = (intervals[3]-intervals[1]) / float(nNarrowSegments);
 	//std::vector<Eigen::Vector3f> pointsB1; 
 	//std::vector<Eigen::Vector3f> pointsB2; 
-	//pointsB1.reserve(nBroadSegments + 1);
-	//pointsB2.reserve(nBroadSegments + 1);
+	//pointsB1.reserve(nNarrowSegments + 1);
+	//pointsB2.reserve(nNarrowSegments + 1);
 
-	//for (int i=0;i<=nBroadSegments;i++)
+	//for (int i=0;i<=nNarrowSegments;i++)
 	//{
 	//	pointsB1.push_back(m_bezier1.m_model * m_bezier1(delta * i));
 	//	pointsB2.push_back(m_bezier2.m_model * m_bezier2(delta * i));
 	//}
 
-	//for (int i=0;i<=nBroadSegments;i++)
-	//{
-	//	float smallestDist = std::numeric_limits<float>().max();
-	//	int smallestJ = -1;
-	//	for (int j=0;j<=nSegments;j++)
-	//	{
-	//		float dist = (pointsB1[i]-pointsB2[j]).squaredNorm();
-	//		if (dist < smallestDist)
-	//		{
-	//			smallestDist = dist;
-	//			smallestJ = j;
-	//		}
-	//	}
-	//	//std::cout << smallestDist << std::endl;
-	//	if (smallestJ > -1 && smallestDist > distLarger * distLarger)
-	//		m_results.push_back(std::make_tuple(smallestDist, pointsB1[i], pointsB2[smallestJ]));
-	//}
+	for (float i=intervals[0];i<=intervals[2];i+=delta1)
+	{
+		float smallestDist = std::numeric_limits<float>().max();
+		float smallestJ = -1.0f;
+		for (float j=intervals[1];j<=intervals[3];j+=delta2)
+		{
+			float dist = ((m_bezier1.m_model * m_bezier1(i)) - (m_bezier2.m_model * m_bezier2(j))).squaredNorm();
+			if (dist < smallestDist)
+			{
+				smallestDist = dist;
+				smallestJ = j;
+			}
+		}
+		//std::cout << smallestDist << std::endl;
+		if (smallestJ > -1 && smallestDist > distLarger * distLarger)
+			m_results.push_back(std::make_tuple(smallestDist, (m_bezier1.m_model * m_bezier1(i)), (m_bezier2.m_model * m_bezier2(smallestJ))));
+	}
 }
 
 float BezierDistance::Solve()
