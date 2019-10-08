@@ -50,6 +50,95 @@ void BezierDistance::DistSampleCPU(int nSegments, float distLarger)
 	}
 }
 
+void BezierDistance::FindIntervals(int nBroadSegments, float distLarger, std::vector<float>& intervals)
+{
+	float delta = 1.0 / float(nBroadSegments);
+	std::vector<Eigen::Vector3f> pointsB1; 
+	std::vector<Eigen::Vector3f> pointsB2; 
+	pointsB1.reserve(nBroadSegments + 1);
+	pointsB2.reserve(nBroadSegments + 1);
+
+	for (int i=0;i<=nBroadSegments;i++)
+	{
+		pointsB1.push_back(m_bezier1.m_model * m_bezier1(delta * i));
+		pointsB2.push_back(m_bezier2.m_model * m_bezier2(delta * i));
+	}
+
+	std::vector<std::tuple<bool, float, float>> tmpInterval;
+	tmpInterval.reserve((nBroadSegments + 1) * (nBroadSegments + 1) + 2);
+
+	tmpInterval.push_back(std::make_tuple(false, 0, 0));
+
+	for (int i=0;i<=nBroadSegments;i++)
+	{
+		float smallestDist = std::numeric_limits<float>().max();
+		int smallestJ = -1;
+		for (int j=0;j<=nBroadSegments;j++)
+		{
+			float dist = (pointsB1[i]-pointsB2[j]).squaredNorm();
+			if (dist < smallestDist)
+			{
+				smallestDist = dist;
+				smallestJ = j;
+			}
+		}
+		//std::cout << smallestDist << std::endl;
+		if (smallestJ > -1 && smallestDist > distLarger * distLarger)
+			tmpInterval.push_back(std::make_tuple(true, i*delta, smallestJ*delta));
+		else
+			tmpInterval.push_back(std::make_tuple(false, i*delta, smallestJ*delta));
+	}
+
+	tmpInterval.push_back(std::make_tuple(false, 0, 0));
+
+	for (int i=1;i<tmpInterval.size();i++)
+	{
+		if (std::get<0>(tmpInterval[i]) != std::get<0>(tmpInterval[i-1]))
+		{	
+			intervals.push_back(std::get<1>(tmpInterval[i]));	
+			intervals.push_back(std::get<2>(tmpInterval[i]));	
+		}
+	}
+}
+
+
+void BezierDistance::DistAdaptiveSampleCPU(int nBroadSegments, int nNarrowSegments, float distLarger)
+{
+	std::vector<float> intervals;
+	FindIntervals(10, distLarger, intervals);
+	//std::cout << intervals.size() << std::endl;
+
+	//float delta = 1.0 / float(nNarrowSegments);
+	//std::vector<Eigen::Vector3f> pointsB1; 
+	//std::vector<Eigen::Vector3f> pointsB2; 
+	//pointsB1.reserve(nBroadSegments + 1);
+	//pointsB2.reserve(nBroadSegments + 1);
+
+	//for (int i=0;i<=nBroadSegments;i++)
+	//{
+	//	pointsB1.push_back(m_bezier1.m_model * m_bezier1(delta * i));
+	//	pointsB2.push_back(m_bezier2.m_model * m_bezier2(delta * i));
+	//}
+
+	//for (int i=0;i<=nBroadSegments;i++)
+	//{
+	//	float smallestDist = std::numeric_limits<float>().max();
+	//	int smallestJ = -1;
+	//	for (int j=0;j<=nSegments;j++)
+	//	{
+	//		float dist = (pointsB1[i]-pointsB2[j]).squaredNorm();
+	//		if (dist < smallestDist)
+	//		{
+	//			smallestDist = dist;
+	//			smallestJ = j;
+	//		}
+	//	}
+	//	//std::cout << smallestDist << std::endl;
+	//	if (smallestJ > -1 && smallestDist > distLarger * distLarger)
+	//		m_results.push_back(std::make_tuple(smallestDist, pointsB1[i], pointsB2[smallestJ]));
+	//}
+}
+
 float BezierDistance::Solve()
 {
 	return 0;	

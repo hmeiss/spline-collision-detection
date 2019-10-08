@@ -202,9 +202,10 @@ int main(int argc, char *argv[])
 	curveCollision.m_colorID = g_colorID;
 	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 	auto start = std::chrono::high_resolution_clock::now();
-	curveCollision.DistSampleCPU(100, curve2.m_radiusRod - curve1.m_radiusRod); 
+	//curveCollision.DistSampleCPU(100, curve2.m_radiusRod - curve1.m_radiusRod); 
+	curveCollision.DistAdaptiveSampleCPU(10, 30, curve2.m_radiusRod - curve1.m_radiusRod); 
 	auto end = std::chrono::high_resolution_clock::now();
-	std::cout << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
+	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
 	//curveCollision.GenerateLines();
 	curveCollision.GenerateLinesFromSurface();
 	//std::cout << curveCollision.m_results.size() << std::endl;

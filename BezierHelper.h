@@ -26,6 +26,8 @@ public:
 	float Solve();
 
 	void DistSampleCPU(int nSegments, float distLarger);
+	void DistAdaptiveSampleCPU(int nBroadSegments, int nNarrowSegments, float distLarger);
+	void FindIntervals(int nBroadSegments, float distLarger, std::vector<float>& intervals);
 
 	void GenerateLines();
 	void GenerateLinesFromSurface();
