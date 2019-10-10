@@ -33,6 +33,7 @@ public:
 	int m_nSegments;
 
 	std::vector<Eigen::Vector3f> m_triangleVerticesRod;
+	std::vector<Eigen::Vector3f> m_triangleNormalsRod;
 	float m_radiusRod;
 
 	Eigen::Vector3f operator()(float t);
