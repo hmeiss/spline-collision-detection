@@ -42,10 +42,14 @@ void Bezier::BufferSpline()
 	glBindVertexArray(0);
 }
 
-void Bezier::DrawSpline(Eigen::Matrix4f viewProjection)
+void Bezier::DrawSpline(Camera& camera)
 {
-	Eigen::Matrix4f mvp = viewProjection * m_model.matrix();
+	Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
 	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
+	Eigen::Matrix4f modelview = camera.view * m_model.matrix();
+	glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
+	Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+	glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
 
 	glUniform4fv(m_colorID, 1, m_color.data());
 
@@ -183,29 +187,36 @@ void Bezier::InterpolateRod()
 			//m_triangleVerticesRod.push_back(P3);
 			//m_triangleVerticesRod.push_back(P1);
 			//m_triangleVerticesRod.push_back(P2);
-			m_triangleIndicesRod.push_back(index3);
-			m_triangleIndicesRod.push_back(index1);
 			m_triangleIndicesRod.push_back(index2);
+			m_triangleIndicesRod.push_back(index1);
+			m_triangleIndicesRod.push_back(index3);
 			// add normal to p3, p1, p2
-			Eigen::Vector3f normal = (P1-P3).cross(P2-P3);
-			m_triangleNormalsRod[index3] += normal;
-			m_triangleNormalsRod[index1] += normal;
+			Eigen::Vector3f normal = (P1-P2).cross(P3-P2);
 			m_triangleNormalsRod[index2] += normal;
+			m_triangleNormalsRod[index1] += normal;
+			m_triangleNormalsRod[index3] += normal;
 
 			// Triangle 2
 			//m_triangleVerticesRod.push_back(P3);
 			//m_triangleVerticesRod.push_back(P2);
 			//m_triangleVerticesRod.push_back(P4);
-			m_triangleIndicesRod.push_back(index3);
-			m_triangleIndicesRod.push_back(index2);
 			m_triangleIndicesRod.push_back(index4);
+			m_triangleIndicesRod.push_back(index2);
+			m_triangleIndicesRod.push_back(index3);
 			// add normal to p3, p2, p4
-			normal = (P2-P3).cross(P4-P3);
-			m_triangleNormalsRod[index3] += normal;
-			m_triangleNormalsRod[index2] += normal;
+			normal = (P2-P4).cross(P3-P4);
 			m_triangleNormalsRod[index4] += normal;
+			m_triangleNormalsRod[index2] += normal;
+			m_triangleNormalsRod[index3] += normal;
 		}
 	}
+
+	for (int i=0;i<m_triangleNormalsRod.size();i++)
+		m_triangleNormalsRod[i] = m_triangleNormalsRod[i].normalized();
+
+
+	//for (Eigen::Vector3f v : m_triangleNormalsRod)
+	//	std::cout << v << std::endl;		
 	std::cout << m_triangleVerticesRod.size() << std::endl;
 	std::cout << m_triangleIndicesRod.size() << std::endl;
 }
@@ -240,25 +251,42 @@ void Bezier::BufferRod()
 	GLuint VBO, VBO_Elem, VBO_Normals;
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &VBO_Elem);
+	glGenBuffers(1, &VBO_Normals);
 	glBindVertexArray(m_VAO_Rod);
 
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleVerticesRod.size(), m_triangleVerticesRod[0].data(), GL_STATIC_DRAW);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+
+	glBindBuffer(GL_ARRAY_BUFFER, VBO_Normals);
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleNormalsRod.size(), m_triangleNormalsRod[0].data(), GL_STATIC_DRAW);
+
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, VBO_Elem);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_triangleIndicesRod.size(), m_triangleIndicesRod.data(), GL_STATIC_DRAW);
 
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 }
 
-void Bezier::DrawRod(Eigen::Matrix4f viewProjection)
+void Bezier::DrawRod(Camera& camera)
 {
-	Eigen::Matrix4f mvp = viewProjection * m_model.matrix();
+	Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
 	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
+	Eigen::Matrix4f modelview = camera.view * m_model.matrix();
+	glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
+	Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+	glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
 
 	glUniform4fv(m_colorID, 1, m_color.data());
+
+	Eigen::Vector4f lightPos(10.0, 10.0, 10.0, 1.0);
+	Eigen::Vector4f l = camera.view * lightPos;
+	//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+	Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+	glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO_Rod);
 	//glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());

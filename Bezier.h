@@ -6,6 +6,7 @@
 #include <GL/glew.h>
 #include <Eigen/Dense>
 
+#include "Camera.h"
 #include "Circle.h"
 #include "NewtonSolver.h"
 
@@ -24,7 +25,10 @@ public:
 	GLuint m_VAO_Line;
 	GLuint m_VAO_Rod;
 	GLuint m_mvpID;
+	GLuint m_mvID;
+	GLuint m_normalID;
 	GLuint m_colorID;
+	GLuint m_lightID;
 
 	Eigen::Affine3f m_model;
 	Eigen::Vector4f m_color;
@@ -42,11 +46,11 @@ public:
 
 	void InterpolateSpline();
 	void BufferSpline();
-	void DrawSpline(Eigen::Matrix4f viewProjection);
+	void DrawSpline(Camera& camera);
 
 	void InterpolateRod();
 	void BufferRod();
-	void DrawRod(Eigen::Matrix4f viewProjection);
+	void DrawRod(Camera& camera);
 };
 
 #endif

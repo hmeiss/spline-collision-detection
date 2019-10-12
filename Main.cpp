@@ -35,7 +35,10 @@ GLFWwindow *window;
 Camera g_camera;
 ShaderManager g_shaderManager;
 GLuint g_mvpID;
+GLuint g_mvID;
+GLuint g_normalID;
 GLuint g_colorID;
+GLuint g_lightID;
 
 
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
@@ -154,19 +157,20 @@ int main(int argc, char *argv[])
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(60.0f);
 
+	glEnable(GL_CULL_FACE);
+	glEnable(GL_DEPTH_TEST);
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
 	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
-	g_shaderManager.AddAttribute("vertexPosition_modelspace");
+	g_shaderManager.AddAttribute("inVertex");
+	g_shaderManager.AddAttribute("inNormal");
 	//g_shaderManager.AddAttribute("vertexNormal");
 	g_shaderManager.LinkShaders();
 	g_mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
-	//g_modelID = g_shaderManager.GetUniformLocation("Model");
-	//g_normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
-	//
+	g_mvID = g_shaderManager.GetUniformLocation("ModelView");
+	g_normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
 	g_colorID = g_shaderManager.GetUniformLocation("ObjectColor");
-	//
-	//g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
+	g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
 	Bezier curve1(Eigen::Vector3f(0,0,0),
 			Eigen::Vector3f(0,1,0),
@@ -174,6 +178,9 @@ int main(int argc, char *argv[])
 			Eigen::Vector3f(1,0,0));
 	curve1.m_colorID = g_colorID;
 	curve1.m_mvpID = g_mvpID;
+	curve1.m_mvID = g_mvID;
+	curve1.m_normalID = g_normalID;
+	curve1.m_lightID = g_lightID;
 	curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
 	curve1.m_radiusRod = 0.2;
 	curve1.m_nSegments = 30;
@@ -189,6 +196,9 @@ int main(int argc, char *argv[])
 			Eigen::Vector3f(1,0,0.1));
 	curve2.m_colorID = g_colorID;
 	curve2.m_mvpID = g_mvpID;
+	curve2.m_mvID = g_mvID;
+	curve2.m_normalID = g_normalID;
+	curve2.m_lightID = g_lightID;
 	curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
 	curve2.m_radiusRod = 0.05;
 	curve2.m_nSegments = 30;
@@ -224,14 +234,10 @@ int main(int argc, char *argv[])
 
 		Eigen::Matrix4f projView = g_camera.MVP;
 
-    //obj1.draw(projView);
-    //obj2.draw(projView);
-    //obj3.draw(projView);
-    //obj4.draw(projView);
-		curve1.DrawSpline(projView);
-		curve1.DrawRod(projView);
-		curve2.DrawSpline(projView);
-		curve2.DrawRod(projView);
+		curve1.DrawSpline(g_camera);
+		curve1.DrawRod(g_camera);
+		curve2.DrawSpline(g_camera);
+		curve2.DrawRod(g_camera);
 
 		curveCollision.Draw(projView);
 
