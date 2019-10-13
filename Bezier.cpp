@@ -177,12 +177,16 @@ void Bezier::InterpolateRod()
 			Eigen::Vector3f P3 = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
 			Eigen::Vector3f P4 = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
 
-			unsigned int index1 = AddUniqueElement(m_triangleVerticesRod, m_triangleNormalsRod, P1);
-			unsigned int test = AddUniqueElement(m_triangleVerticesRod, m_triangleNormalsRod, P1);
-			unsigned int index2 = AddUniqueElement(m_triangleVerticesRod, m_triangleNormalsRod, P2);
-			unsigned int index3 = AddUniqueElement(m_triangleVerticesRod, m_triangleNormalsRod, P3);
-			unsigned int index4 = AddUniqueElement(m_triangleVerticesRod, m_triangleNormalsRod, P4);
+			unsigned int index1 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P1);
+			unsigned int index2 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P2);
+			unsigned int index3 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P3);
+			unsigned int index4 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P4);
 
+			// P2--P4
+			// | \ |
+			// |  \|
+			// P1--P3 
+			//
 			// Triangle 1
 			//m_triangleVerticesRod.push_back(P3);
 			//m_triangleVerticesRod.push_back(P1);
@@ -196,6 +200,22 @@ void Bezier::InterpolateRod()
 			m_triangleNormalsRod[index1] += normal;
 			m_triangleNormalsRod[index3] += normal;
 
+			//Eigen::Vector3f normal = (P1-P2).cross(P3-P2);
+			//Vertex v;
+			//v.position = P2;
+			//v.normal += normal;
+			//v.texCoord = Eigen::Vector2f(0.0, 1.0);
+			//m_triangleVerticesRod.push_back(v);
+
+			//v.position = P1;
+			//v.normal += normal;
+			//v.texCoord = Eigen::Vector2f(0.0, 0.0);
+			//m_triangleVerticesRod.push_back(v);
+
+			//v.position = P3;
+			//v.normal += normal;
+			//v.texCoord = Eigen::Vector2f(1.0, 0.0);
+			//m_triangleVerticesRod.push_back(v);
 			// Triangle 2
 			//m_triangleVerticesRod.push_back(P3);
 			//m_triangleVerticesRod.push_back(P2);
@@ -208,17 +228,62 @@ void Bezier::InterpolateRod()
 			m_triangleNormalsRod[index4] += normal;
 			m_triangleNormalsRod[index2] += normal;
 			m_triangleNormalsRod[index3] += normal;
+
+
+			//if (m_triangleTexCoordsRod[index1][0] < 0)
+			//	m_triangleTexCoordsRod[index1] = Eigen::Vector2f(0.0, 0.0);
+			//if (m_triangleTexCoordsRod[index2][0] < 0)
+			//	m_triangleTexCoordsRod[index2] = Eigen::Vector2f(0.0, 1.0);
+			//if (m_triangleTexCoordsRod[index3][0] < 0)
+			//	m_triangleTexCoordsRod[index2] = Eigen::Vector2f(1.0, 0.0);
+			//if (m_triangleTexCoordsRod[index4][0] < 0)
+			//	m_triangleTexCoordsRod[index2] = Eigen::Vector2f(1.0, 0.0);
 		}
 	}
 
-	for (int i=0;i<m_triangleNormalsRod.size();i++)
-		m_triangleNormalsRod[i] = m_triangleNormalsRod[i].normalized();
+	//for (int i=0;i<m_triangleNormalsRod.size();i++)
+	//	m_triangleNormalsRod[i] = m_triangleNormalsRod[i].normalized();
+	//
+	for (int i=0;i<m_triangleIndicesRod.size();i+=6)
+	{
+		Vertex v;
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i]];
+		v.texCoord = Eigen::Vector2f(0.0, 1.0);
+		m_triangleVerticesRod.push_back(v);
+
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+1]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+1]];
+		v.texCoord = Eigen::Vector2f(0.0, 0.0);
+		m_triangleVerticesRod.push_back(v);
+
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+2]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+2]];
+		v.texCoord = Eigen::Vector2f(1.0, 0.0);
+		m_triangleVerticesRod.push_back(v);
+
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+3]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+3]];
+		v.texCoord = Eigen::Vector2f(1.0, 1.0);
+		m_triangleVerticesRod.push_back(v);
+
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+4]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+4]];
+		v.texCoord = Eigen::Vector2f(0.0, 1.0);
+		m_triangleVerticesRod.push_back(v);
+
+		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+5]];
+		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+5]];
+		v.texCoord = Eigen::Vector2f(1.0, 0.0);
+		m_triangleVerticesRod.push_back(v);
+	}
 
 
 	//for (Eigen::Vector3f v : m_triangleNormalsRod)
 	//	std::cout << v << std::endl;		
-	std::cout << m_triangleVerticesRod.size() << std::endl;
+	std::cout << m_trianglePositionsRod.size() << std::endl;
 	std::cout << m_triangleIndicesRod.size() << std::endl;
+	std::cout << m_triangleVerticesRod.size() << std::endl;
 }
 
 bool compareVertices(Eigen::Vector3f v1, Eigen::Vector3f v2)
@@ -250,25 +315,40 @@ void Bezier::BufferRod()
 	glGenVertexArrays(1, &m_VAO_Rod);
 	GLuint VBO, VBO_Elem, VBO_Normals;
 	glGenBuffers(1, &VBO);
-	glGenBuffers(1, &VBO_Elem);
-	glGenBuffers(1, &VBO_Normals);
+	//glGenBuffers(1, &VBO_Elem);
+	//glGenBuffers(1, &VBO_Normals);
 	glBindVertexArray(m_VAO_Rod);
 
+	//glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	//glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_trianglePositionsRod.size(), m_trianglePositionsRod[0].data(), GL_STATIC_DRAW);
+	//glEnableVertexAttribArray(0);
+	//glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+
+	//glBindBuffer(GL_ARRAY_BUFFER, VBO_Normals);
+	//glEnableVertexAttribArray(1);
+	//glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+	//glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleNormalsRod.size(), m_triangleNormalsRod[0].data(), GL_STATIC_DRAW);
+
+	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, VBO_Elem);
+	//glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_triangleIndicesRod.size(), m_triangleIndicesRod.data(), GL_STATIC_DRAW);
+	
+
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleVerticesRod.size(), m_triangleVerticesRod[0].data(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, m_triangleVerticesRod.size() * sizeof(Vertex), m_triangleVerticesRod[0].position.data(), GL_STATIC_DRAW);
+	// vertex position
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
-
-	glBindBuffer(GL_ARRAY_BUFFER, VBO_Normals);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
+	// vertex normal
 	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
-	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleNormalsRod.size(), m_triangleNormalsRod[0].data(), GL_STATIC_DRAW);
-
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, VBO_Elem);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_triangleIndicesRod.size(), m_triangleIndicesRod.data(), GL_STATIC_DRAW);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+	// vertex texture coords
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
+
+	std::cout << sizeof(Vertex) <<std::endl;
 }
 
 void Bezier::DrawRod(Camera& camera)
@@ -289,7 +369,7 @@ void Bezier::DrawRod(Camera& camera)
 	glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO_Rod);
-	//glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());
-	glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
+	glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());
+	//glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 }

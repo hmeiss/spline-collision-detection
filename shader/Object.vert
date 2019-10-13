@@ -12,6 +12,7 @@ uniform mat4 NormalMatrix;
 
 out vec3 normalInterp;
 out vec3 vertPos;
+out vec3 vert;
 
 void main()
 {
@@ -21,6 +22,7 @@ void main()
 	vertPos = vec3(vertPos4) / vertPos4.w;
 	normalInterp = vec3(NormalMatrix * vec4(inNormal, 0.0));
 
+	vert = inVertex;
 	//gl_Position = vertexPosition_modelspace;
 	//FragPos = vec3(Model * vec4(vertexPosition_modelspace,1));
 	//Normal = normalize(NormalMatrix * vertexNormal);

@@ -9,6 +9,7 @@
 #include "Camera.h"
 #include "Circle.h"
 #include "NewtonSolver.h"
+#include "Mesh.h"
 
 class Bezier
 {
@@ -36,13 +37,16 @@ public:
 	std::vector<Eigen::Vector3f> m_splinePoints;
 	int m_nSegments;
 
-	std::vector<Eigen::Vector3f> m_triangleVerticesRod;
+	std::vector<Eigen::Vector3f> m_trianglePositionsRod;
 	std::vector<Eigen::Vector3f> m_triangleNormalsRod;
 	std::vector<unsigned int> m_triangleIndicesRod;
+	std::vector<Vertex> m_triangleVerticesRod;
 	float m_radiusRod;
 
 	Eigen::Vector3f operator()(float t);
-	unsigned int AddUniqueElement(std::vector<Eigen::Vector3f>& vertices, std::vector<Eigen::Vector3f>& normals, Eigen::Vector3f& e);
+	unsigned int AddUniqueElement(std::vector<Eigen::Vector3f>& vertices, 
+			std::vector<Eigen::Vector3f>& normals, 
+			Eigen::Vector3f& e);
 
 	void InterpolateSpline();
 	void BufferSpline();

@@ -157,7 +157,7 @@ int main(int argc, char *argv[])
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(60.0f);
 
-	glEnable(GL_CULL_FACE);
+	//glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
