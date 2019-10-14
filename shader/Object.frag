@@ -5,33 +5,55 @@ uniform vec4 ObjectColor;
 in vec3 normalInterp;
 in vec3 vertPos;
 in vec3 vert;
+in vec2 texCoord;
+//in vec3 vertColor;
 
 //uniform int mode;
 uniform vec3 LightPos;
 
-float hash(vec3 p)  // replace this by something better
-{
-    p  = fract( p*0.3183099+.1 );
-	p *= 17.0;
-    return fract( p.x*p.y*p.z*(p.x+p.y+p.z) );
+//float hash(vec3 p)  // replace this by something better
+//{
+//    p  = fract( p*0.3183099+.1 );
+//	p *= 17.0;
+//    return fract( p.x*p.y*p.z*(p.x+p.y+p.z) );
+//}
+//float noise( in vec3 x )
+//{
+//    vec3 i = floor(x);
+//    vec3 f = fract(x);
+//    f = f*f*(3.0-2.0*f);
+//	
+//    return mix(mix(mix( hash(i+vec3(0,0,0)), 
+//                        hash(i+vec3(1,0,0)),f.x),
+//                   mix( hash(i+vec3(0,1,0)), 
+//                        hash(i+vec3(1,1,0)),f.x),f.y),
+//               mix(mix( hash(i+vec3(0,0,1)), 
+//                        hash(i+vec3(1,0,1)),f.x),
+//                   mix( hash(i+vec3(0,1,1)), 
+//                        hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+//}
+
+vec2 random2(vec2 st){
+    st = vec2( dot(st,vec2(127.1,311.7)),
+              dot(st,vec2(269.5,183.3)) );
+    return -1.0 + 2.0*fract(sin(st)*43758.5453123);
 }
-float noise( in vec3 x )
-{
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f*f*(3.0-2.0*f);
-	
-    return mix(mix(mix( hash(i+vec3(0,0,0)), 
-                        hash(i+vec3(1,0,0)),f.x),
-                   mix( hash(i+vec3(0,1,0)), 
-                        hash(i+vec3(1,1,0)),f.x),f.y),
-               mix(mix( hash(i+vec3(0,0,1)), 
-                        hash(i+vec3(1,0,1)),f.x),
-                   mix( hash(i+vec3(0,1,1)), 
-                        hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+// Value Noise by Inigo Quilez - iq/2013
+// https://www.shadertoy.com/view/lsf3WH
+float noise(vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+
+    vec2 u = f*f*(3.0-2.0*f);
+
+    return mix( mix( dot( random2(i + vec2(0.0,0.0) ), f - vec2(0.0,0.0) ),
+                     dot( random2(i + vec2(1.0,0.0) ), f - vec2(1.0,0.0) ), u.x),
+                mix( dot( random2(i + vec2(0.0,1.0) ), f - vec2(0.0,1.0) ),
+                     dot( random2(i + vec2(1.0,1.0) ), f - vec2(1.0,1.0) ), u.x), u.y);
 }
 
-float rand(vec3 vec){
+float rand(vec3 vec)
+{
 		vec3 smallValue = sin(vec);
     float random = dot(smallValue, vec3(12.9898, 78.233, 37.719));
 		random = sin(random) * 143758.5453;
@@ -81,5 +103,6 @@ void main()
   color = vec4(ambientColor +
                       lambertian * diffuseColor +
                       specular * specColor, 1.0);
+	color = color * vec4(vec3(noise(texCoord * 10.0) * 0.1 + 0.85), 1.0);
 }
 
