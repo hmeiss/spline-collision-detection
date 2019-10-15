@@ -20,8 +20,10 @@
 #include "Camera.h"
 
 #include "Bezier.h"
+#include "CatmullRom.h"
 #include "NewtonSolver.h"
-#include "BezierHelper.h"
+#include "SplineCollDet.h"
+#include "SplineHelper.h"
 
 //test
 // width, height, shader id, vertex array object
@@ -211,6 +213,7 @@ int main(int argc, char *argv[])
 	BezierDistance curveCollision(curve2, curve1, 100);
 	curveCollision.m_colorID = g_colorID;
 	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
 	auto start = std::chrono::high_resolution_clock::now();
 	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
 	curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
@@ -219,6 +222,23 @@ int main(int argc, char *argv[])
 	//curveCollision.GenerateLines();
 	curveCollision.GenerateLinesFromSurface();
 	//std::cout << curveCollision.m_results.size() << std::endl;
+
+	std::vector<Eigen::Vector3f> controlPoints;
+	LoadControlPoints("splineGLM-lib/spline3Update.txt", controlPoints);
+	CatmullRom colon(controlPoints);
+	colon.m_colorID = g_colorID;
+	colon.m_mvpID = g_mvpID;
+	colon.m_mvID = g_mvID;
+	colon.m_normalID = g_normalID;
+	colon.m_lightID = g_lightID;
+	colon.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
+	//colon.m_radiusRod = 0.4;
+	colon.m_radiusRod = 0.05;
+	colon.m_nSegments = 10;
+	colon.InterpolateSpline();
+	colon.BufferSpline();
+	colon.InterpolateRod();
+	colon.BufferRod();
 
   // Main display routine
   while (!glfwWindowShouldClose(window))
@@ -240,6 +260,9 @@ int main(int argc, char *argv[])
 		curve2.DrawRod(g_camera);
 
 		curveCollision.Draw(projView);
+
+		colon.DrawSpline(g_camera);
+		colon.DrawRod(g_camera);
 
 		g_shaderManager.UnUse();
 

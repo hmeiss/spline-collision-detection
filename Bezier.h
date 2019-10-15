@@ -9,6 +9,7 @@
 #include "Camera.h"
 #include "Circle.h"
 #include "NewtonSolver.h"
+#include "SplineHelper.h"
 #include "Mesh.h"
 
 class Bezier

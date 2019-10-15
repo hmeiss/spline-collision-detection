@@ -1,5 +1,4 @@
-#include "BezierHelper.h"
-#include <iostream>
+#include "SplineCollDet.h"
 
 BezierDistance::BezierDistance(Bezier& b1, Bezier& b2, unsigned int maxSegments) : 
 	m_bezier1(b1), m_bezier2(b2), t1(0.0f), t2(0.0f)
@@ -100,7 +99,6 @@ void BezierDistance::FindIntervals(int nBroadSegments, float distLarger, std::ve
 		}
 	}
 }
-
 
 void BezierDistance::DistAdaptiveSampleCPU(int nBroadSegments, int nNarrowSegments, float distLarger)
 {

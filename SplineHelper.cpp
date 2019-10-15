@@ -1,0 +1,30 @@
+#include "SplineHelper.h"
+#include <iostream>
+#include <fstream>
+
+
+void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vector3f>& pointsOut)
+{
+	// Calc gradient between first,last (n-2 points)
+	size_t n = pointsIn.size();
+	for (int i=1; i<n-1; i++)
+	{
+		pointsOut.emplace_back(pointsIn[i+1] - pointsIn[i-1]);
+	}
+	// Now add gradient for first and last point 
+	pointsOut.insert(pointsOut.begin(), pointsIn[1]-pointsIn[0]);
+	pointsOut.push_back(pointsIn[n-1]-pointsIn[n-2]);
+}
+
+void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>& controlPoints)
+{
+	std::ifstream file(filePath);
+	float x,y,z;
+	while (!file.eof())
+	{
+		file >> x >> y >> z;
+		controlPoints.push_back(Eigen::Vector3f(x,y,z));
+	}
+	file.close();
+}
+

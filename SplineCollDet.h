@@ -1,5 +1,5 @@
-#ifndef BEZIER_HELPER_H
-#define BEZIER_HELPER_H
+#ifndef SPLINE_COLLISION_DETECTION_H
+#define SPLINE_COLLISION_DETECTION_H
 
 #include "Bezier.h"
 
