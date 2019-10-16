@@ -33,28 +33,34 @@ void Camera::Update() {
 		//projection = glm::ortho(-1.5f * float(aspect), 1.5f * float(aspect), -1.5f, 1.5f, -10.0f, 10.f);
 	}
 	else if (camera_mode == FREE) {
-		//camera_direction = glm::normalize(camera_look_at - camera_position);
-		//projection = glm::perspective(field_of_view, aspect, near_clip, far_clip);
-		////detmine axis for pitch rotation
-		//Eigen::Vector3f axis = glm::cross(camera_direction, camera_up);
-		////compute quaternion for pitch based on the camera pitch angle
-		//glm::quat pitch_quat = glm::angleAxis(camera_pitch, axis);
-		////determine heading quaternion from the camera up vector and the heading angle
-		//glm::quat heading_quat = glm::angleAxis(camera_heading, camera_up);
-		////add the two quaternions
-		//glm::quat temp = glm::cross(pitch_quat, heading_quat);
-		//temp = glm::normalize(temp);
-		////update the direction from the quaternion
+		camera_direction = (camera_look_at - camera_position ).normalized();
+		projection = perspective<Eigen::Matrix4f::Scalar>(field_of_view, aspect, near_clip, far_clip);
+		//detmine axis for pitch rotation
+		Eigen::Vector3f axis = camera_direction.cross(camera_up);
+		//compute quaternion for pitch based on the camera pitch angle
+		Eigen::Quaternionf pitch_quat;
+		pitch_quat = Eigen::AngleAxisf(camera_pitch, axis);
+		//determine heading quaternion from the camera up vector and the heading angle
+		Eigen::Quaternionf heading_quat;
+		heading_quat = Eigen::AngleAxisf(camera_heading, camera_up);
+		//add the two quaternions
+		Eigen::Quaternionf temp = pitch_quat * heading_quat;
+		temp = temp.normalized();
+		//update the direction from the quaternion
 		//camera_direction = glm::rotate(temp, camera_direction);
-		////add the camera delta
-		//camera_position += camera_position_delta;
-		////set the look at to be infront of the camera
-		//camera_look_at = camera_position + camera_direction * 1.0f;
-
+		Eigen::Matrix3f R = temp.toRotationMatrix();
+		camera_direction = R * camera_direction; 
+		//add the camera delta
+		//Eigen::Matrix3f R = temp.toRotationMatrix();
+		//camera_position = R * camera_position;// += camera_position_delta;
+		camera_position += camera_position_delta;
+		//set the look at to be infront of the camera
+		camera_look_at = camera_position + camera_direction * 1.0f;
+		
 		////damping for smooth camera
-		//camera_heading *= .5;
-		//camera_pitch *= .5;
-		//camera_position_delta = camera_position_delta * .8f;
+		camera_heading *= .5;
+		camera_pitch *= .5;
+		camera_position_delta = camera_position_delta * .8f;
 	}
 	else if (camera_mode == SPHERE) {
 
@@ -122,28 +128,28 @@ void Camera::SetClipping(double near_clip_distance, double far_clip_distance) {
 }
 
 void Camera::Move(CameraDirection dir) {
-	//if (camera_mode == FREE) {
-	//	switch (dir) {
-	//	case UP:
-	//		camera_position_delta += camera_up * camera_scale;
-	//		break;
-	//	case DOWN:
-	//		camera_position_delta -= camera_up * camera_scale;
-	//		break;
-	//	case LEFT:
-	//		camera_position_delta -= glm::cross(camera_direction, camera_up) * camera_scale;
-	//		break;
-	//	case RIGHT:
-	//		camera_position_delta += glm::cross(camera_direction, camera_up) * camera_scale;
-	//		break;
-	//	case FORWARD:
-	//		camera_position_delta += camera_direction * camera_scale;
-	//		break;
-	//	case BACK:
-	//		camera_position_delta -= camera_direction * camera_scale;
-	//		break;
-	//	}
-	//}
+	if (camera_mode == FREE) {
+		switch (dir) {
+		case UP:
+			camera_position_delta += camera_up * camera_scale;
+			break;
+		case DOWN:
+			camera_position_delta -= camera_up * camera_scale;
+			break;
+		case LEFT:
+			camera_position_delta -= camera_direction.cross(camera_up) * camera_scale;
+			break;
+		case RIGHT:
+			camera_position_delta += camera_direction.cross(camera_up) * camera_scale;
+			break;
+		case FORWARD:
+			camera_position_delta += camera_direction * camera_scale;
+			break;
+		case BACK:
+			camera_position_delta -= camera_direction * camera_scale;
+			break;
+		}
+	}
 }
 void Camera::ChangePitch(float degrees) {
 	//Check bounds with the max pitch rate so that we aren't moving too fast
@@ -192,8 +198,8 @@ void Camera::Move2D(int x, int y) {
 	Eigen::Vector3f mouse_delta = mouse_position - Eigen::Vector3f(x, y, 0);
 	//if the camera is moving, meaning that the mouse was clicked and dragged, change the pitch and heading
 	if (move_camera) {
-		ChangeHeading(0.005f * mouse_delta.x());
-		ChangePitch(0.005f * mouse_delta.y());
+		ChangeHeading(0.001f * mouse_delta.x());
+		ChangePitch(0.001f * mouse_delta.y());
 	}
 	else if (zoom_camera)
 	{

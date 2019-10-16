@@ -78,6 +78,21 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 	}
 }
 
+void processInput(GLFWwindow* window)
+{
+	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+		glfwSetWindowShouldClose(window, true);
+
+	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+		g_camera.Move(FORWARD);
+	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+		g_camera.Move(BACK);
+	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+		g_camera.Move(LEFT);
+	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+		g_camera.Move(RIGHT);
+}
+
 float f(float x)
 {
 	 return x*x*x - x*x + 2;
@@ -153,7 +168,7 @@ int main(int argc, char *argv[])
 	glfwSetKeyCallback(window, key_callback);
 
   //Setup camera
-	g_camera.SetMode(SPHERE);
+	g_camera.SetMode(FREE);
 	g_camera.SetPosition(Eigen::Vector3f(0, 0, 5));
 	g_camera.SetLookAt(Eigen::Vector3f(0, 0, 0));
 	g_camera.SetClipping(.1, 1000);
@@ -234,6 +249,7 @@ int main(int argc, char *argv[])
 	colon.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
 	//colon.m_radiusRod = 0.4;
 	colon.m_radiusRod = 0.05;
+	colon.m_alpha = 0.0;
 	colon.m_nSegments = 10;
 	colon.InterpolateSpline();
 	colon.BufferSpline();
@@ -248,6 +264,7 @@ int main(int argc, char *argv[])
     glClearColor(0.9, 0.9, 0.9, 0.);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		
+		processInput(window);
 
 		g_camera.Update();
 		g_shaderManager.Use();
