@@ -8,4 +8,6 @@ void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vec
 
 void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>& controlPoints);
 
+void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints);
+
 #endif

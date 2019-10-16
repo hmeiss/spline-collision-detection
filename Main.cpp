@@ -172,7 +172,7 @@ int main(int argc, char *argv[])
 	g_camera.SetPosition(Eigen::Vector3f(0, 0, 5));
 	g_camera.SetLookAt(Eigen::Vector3f(0, 0, 0));
 	g_camera.SetClipping(.1, 1000);
-	g_camera.SetFOV(60.0f);
+	g_camera.SetFOV(45.0f);
 
 	//glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
@@ -189,6 +189,8 @@ int main(int argc, char *argv[])
 	g_colorID = g_shaderManager.GetUniformLocation("ObjectColor");
 	g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
+
+	// TEST CURVES (BEZIER)
 	Bezier curve1(Eigen::Vector3f(0,0,0),
 			Eigen::Vector3f(0,1,0),
 			Eigen::Vector3f(1,1,0),
@@ -225,22 +227,11 @@ int main(int argc, char *argv[])
 	curve2.InterpolateRod();
 	curve2.BufferRod();
 
-	BezierDistance curveCollision(curve2, curve1, 100);
-	curveCollision.m_colorID = g_colorID;
-	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-
-	auto start = std::chrono::high_resolution_clock::now();
-	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
-	curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
-	auto end = std::chrono::high_resolution_clock::now();
-	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
-	//curveCollision.GenerateLines();
-	curveCollision.GenerateLinesFromSurface();
-	//std::cout << curveCollision.m_results.size() << std::endl;
-
-	std::vector<Eigen::Vector3f> controlPoints;
-	LoadControlPoints("splineGLM-lib/spline3Update.txt", controlPoints);
-	CatmullRom colon(controlPoints);
+	// COLON + ENDO (CATMULLROM)
+	std::vector<Eigen::Vector3f> controlPointsColon;
+	LoadControlPoints("splineGLM-lib/spline3Update.txt", controlPointsColon);
+	AddFirstAndLastControlPoint(controlPointsColon);
+	CatmullRom colon(controlPointsColon);
 	colon.m_colorID = g_colorID;
 	colon.m_mvpID = g_mvpID;
 	colon.m_mvID = g_mvID;
@@ -249,13 +240,54 @@ int main(int argc, char *argv[])
 	colon.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
 	//colon.m_radiusRod = 0.4;
 	colon.m_radiusRod = 0.05;
-	colon.m_alpha = 0.0;
+	colon.m_alpha = 1.0;
 	colon.m_nSegments = 10;
+	colon.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 	colon.InterpolateSpline();
 	colon.BufferSpline();
 	colon.InterpolateRod();
 	colon.BufferRod();
 
+	std::vector<Eigen::Vector3f> controlPointsEndo;
+	LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", controlPointsEndo);
+	AddFirstAndLastControlPoint(controlPointsEndo);
+	CatmullRom endo(controlPointsEndo);
+	endo.m_colorID = g_colorID;
+	endo.m_mvpID = g_mvpID;
+	endo.m_mvID = g_mvID;
+	endo.m_normalID = g_normalID;
+	endo.m_lightID = g_lightID;
+	endo.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
+	//colon.m_radiusRod = 0.4;
+	endo.m_radiusRod = 0.01;
+	endo.m_alpha = 1.0;
+	endo.m_nSegments = 10;
+	endo.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+	endo.InterpolateSpline();
+	endo.BufferSpline();
+	endo.InterpolateRod();
+	endo.BufferRod();
+
+	// COLLISION CHECK
+	BezierDistance curveCollision(curve2, curve1, 100);
+	curveCollision.m_colorID = g_colorID;
+	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+	CatmullRomDistance colonEndoCollision(endo, colon, controlPointsColon.size() * controlPointsEndo.size() * 30);
+	colonEndoCollision.m_colorID = g_colorID;
+	colonEndoCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+	auto start = std::chrono::high_resolution_clock::now();
+	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
+	//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
+	colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
+	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
+	auto end = std::chrono::high_resolution_clock::now();
+	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
+	//curveCollision.GenerateLines();
+	curveCollision.GenerateLinesFromSurface();
+	colonEndoCollision.GenerateLinesFromSurface();
+	//std::cout << curveCollision.m_results.size() << std::endl;
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
@@ -271,15 +303,19 @@ int main(int argc, char *argv[])
 
 		Eigen::Matrix4f projView = g_camera.MVP;
 
-		curve1.DrawSpline(g_camera);
-		curve1.DrawRod(g_camera);
-		curve2.DrawSpline(g_camera);
-		curve2.DrawRod(g_camera);
+		//curve1.DrawSpline(g_camera);
+		//curve1.DrawRod(g_camera);
+		//curve2.DrawSpline(g_camera);
+		//curve2.DrawRod(g_camera);
 
-		curveCollision.Draw(projView);
+		//curveCollision.Draw(projView);
 
 		colon.DrawSpline(g_camera);
 		colon.DrawRod(g_camera);
+		endo.DrawSpline(g_camera);
+		endo.DrawRod(g_camera);
+
+		colonEndoCollision.Draw(projView);
 
 		g_shaderManager.UnUse();
 

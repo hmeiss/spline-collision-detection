@@ -16,6 +16,22 @@ void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vec
 	pointsOut.push_back(pointsIn[n-1]-pointsIn[n-2]);
 }
 
+void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints)
+{
+	// Calc gradient between first,last (n-2 points)
+	size_t n = controlPoints.size();
+
+	if (n > 3)
+	{
+		Eigen::Vector3f firstPoint, lastPoint;
+		firstPoint = ((controlPoints[1] - controlPoints[0]) * -1) + controlPoints[0];
+		lastPoint = ((controlPoints[n-2] - controlPoints[n-1]) * -1) + controlPoints[n-1];
+
+		controlPoints.insert(controlPoints.begin(), firstPoint);
+		controlPoints.push_back(lastPoint);
+	}
+}
+
 void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>& controlPoints)
 {
 	std::ifstream file(filePath);

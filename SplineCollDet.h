@@ -2,6 +2,7 @@
 #define SPLINE_COLLISION_DETECTION_H
 
 #include "Bezier.h"
+#include "CatmullRom.h"
 
 class BezierDistance
 {
@@ -22,6 +23,38 @@ public:
 	Eigen::Vector4f m_color;
 
 	BezierDistance(Bezier& b1, Bezier& b2, unsigned int maxSegments);
+
+	float Solve();
+
+	void DistSampleCPU(int nSegments, float distLarger);
+	void DistAdaptiveSampleCPU(int nBroadSegments, int nNarrowSegments, float distLarger);
+	void FindIntervals(int nBroadSegments, float distLarger, std::vector<float>& intervals);
+
+	void GenerateLines();
+	void GenerateLinesFromSurface();
+	void Draw(Eigen::Matrix4f viewProjection);
+};
+
+
+class CatmullRomDistance
+{
+public:
+	CatmullRom& m_catmullRom1;
+	CatmullRom& m_catmullRom2;
+
+	float t1, t2;
+	std::vector<std::tuple<float, Eigen::Vector3f, Eigen::Vector3f>> m_results;
+	std::vector<Eigen::Vector3f> m_lines;
+
+	GLuint m_VAO_Line;
+	GLuint m_VBO;
+	GLuint m_mvpID;
+	GLuint m_colorID;
+
+	Eigen::Affine3f m_model;
+	Eigen::Vector4f m_color;
+
+	CatmullRomDistance(CatmullRom& b1, CatmullRom& b2, unsigned int maxSegments);
 
 	float Solve();
 

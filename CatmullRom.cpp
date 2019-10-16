@@ -18,6 +18,9 @@ void CatmullRom::InterpolateSpline()
 	//{
 	//	m_splinePoints.emplace_back((*this)(delta * i));
 	//}
+	m_splinePoints.clear();
+	m_splinePoints.reserve((m_controlPoints.size()-3) * m_nSegments);
+
 	for (int i=0; i<m_controlPoints.size()-3; i++)
 		Evaluate(m_controlPoints[i], m_controlPoints[i+1], m_controlPoints[i+2], m_controlPoints[i+3]);
 }
