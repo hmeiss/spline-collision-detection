@@ -49,6 +49,56 @@ void CatmullRom::Evaluate(Eigen::Vector3f p0, Eigen::Vector3f p1, Eigen::Vector3
 	}
 }
 
+void CatmullRom::CalculateSegment(int segmentN, std::vector<Eigen::Vector3f>& splinePoints)
+{
+	int index = segmentN * 4;
+	Eigen::Vector3f p0,p1,p2,p3;
+	p0 = m_controlPoints[index];
+	p1 = m_controlPoints[index+1];
+	p2 = m_controlPoints[index+2];
+	p3 = m_controlPoints[index+3];
+	
+	float t0 = 0.0f;
+	float t1 = GetT(t0, p0, p1);
+	float t2 = GetT(t1, p1, p2);
+	float t3 = GetT(t2, p2, p3);
+
+	float delta = (t2-t1) / float(m_nSegments);
+
+	for (float t=t1; t<t2; t+=delta)
+	{
+		Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
+		Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
+		Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
+
+		Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
+		Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
+
+		Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+
+		splinePoints.push_back(C);
+	}
+}
+
+void CatmullRom::CalculateAllBoundingSpheres(std::vector<Sphere>& spheres)
+{
+	spheres.clear();
+	spheres.reserve((m_controlPoints.size()-3));
+	for (int i=0; i<m_controlPoints.size()-3; i++)
+	{
+		Eigen::Vector3f p0,p1,p2,p3;
+		p0 = m_controlPoints[i];
+		p1 = m_controlPoints[i+1];
+		p2 = m_controlPoints[i+2];
+		p3 = m_controlPoints[i+3];
+
+		Eigen::Vector3f h = p2 - p1;
+		Eigen::Vector3f pos = (h * 0.5) + p1;
+		float radius2 = h.squaredNorm();
+		spheres.emplace_back( {pos, radius2} );
+	}
+}
+
 float CatmullRom::GetT(float t, Eigen::Vector3f p0, Eigen::Vector3f p1)
 {
 	return std::pow( (p1-p0).norm(), m_alpha ) + t; 
