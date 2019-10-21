@@ -11,7 +11,7 @@
 #include "NewtonSolver.h"
 #include "SplineHelper.h"
 #include "Mesh.h"
-#include "AccelerationStructures.h"
+#include "BoundingVolumes.h"
 
 class CatmullRom
 {
@@ -48,9 +48,11 @@ public:
 			Eigen::Vector3f& e);
 
 	void Evaluate(Eigen::Vector3f P0, Eigen::Vector3f P1, Eigen::Vector3f P2, Eigen::Vector3f P3);
-	float GetT(float t, Eigen::Vector3f p0, Eigen::Vector3f p1);
+	static float GetT(float t, float alpha, Eigen::Vector3f p0, Eigen::Vector3f p1);
 	void CalculateSegment(int segmentN, std::vector<Eigen::Vector3f>& splinePoints);
 	void CalculateAllBoundingSpheres(std::vector<Sphere>& spheres);
+	static void Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
+		std::vector<Eigen::Vector3f>& splinePoints, int nSegments, float alpha);
 
 	void InterpolateSpline();
 	void BufferSpline();
