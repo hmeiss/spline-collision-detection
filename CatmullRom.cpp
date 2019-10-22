@@ -1,4 +1,5 @@
 #include "CatmullRom.h"
+#include "SplineCollDet.h"
 #include <iostream>
 
 CatmullRom::CatmullRom(std::vector<Eigen::Vector3f> controlPoints) :

@@ -67,4 +67,8 @@ public:
 	void Draw(Eigen::Matrix4f viewProjection);
 };
 
+void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
+		float distLarger, std::vector<Eigen::Vector3f>& pointsLargerDist);
+
+
 #endif

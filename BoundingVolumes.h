@@ -1,6 +1,8 @@
 #ifndef BOUNDING_VOLUMES_H
 #define BOUNDING_VOLUMES_H
 
+#include <Eigen/Core>
+#include <Eigen/Dense>
 
 struct AABB
 {
@@ -18,6 +20,7 @@ struct Sphere
 	float r;
 };
 
+int TestSpheres(Sphere a, Sphere b);
 int TestSpheres(Sphere a, Sphere b, const Eigen::Affine3f& ma, const Eigen::Affine3f& mb);
 
 

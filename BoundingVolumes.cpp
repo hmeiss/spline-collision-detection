@@ -25,6 +25,13 @@ int TestAABBs(AABB a, AABB b, const Eigen::Affine3f& ma, const Eigen::Affine3f& 
 	return 1;
 }
 
+int TestSpheres(Sphere a, Sphere b)
+{
+	float dist2 = (a.pos-b.pos).squaredNorm();
+	float radiusSum = a.r + b.r;
+	return dist2 <= radiusSum * radiusSum;
+}
+
 int TestSpheres(Sphere a, Sphere b, const Eigen::Affine3f& ma, const Eigen::Affine3f& mb)
 {
 	a.pos = ma * a.pos;

@@ -479,3 +479,30 @@ void CatmullRomDistance::Draw(Eigen::Matrix4f viewProjection)
 	glDrawArrays(GL_LINES, 0, m_lines.size());
 	glBindVertexArray(0);
 }
+
+// General Dist Sampling
+void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
+		float distLarger, std::vector<Eigen::Vector3f>& pointsLargerDist)
+{
+	distLarger = distLarger * distLarger;
+	for (int i=0;i<pointsA.size();i++)
+	{
+		float smallestDist = std::numeric_limits<float>().max();
+		int smallestJ = -1;
+		for (int j=0;j<pointsB.size();j++)
+		{
+			float dist = (pointsA[i]-pointsB[j]).squaredNorm();
+			if (dist < smallestDist)
+			{
+				smallestDist = dist;
+				smallestJ = j;
+			}
+		}
+		//std::cout << smallestDist << std::endl;
+		if (smallestJ > -1 && smallestDist > distLarger)
+		{
+			pointsLargerDist.push_back(pointsA[i]);
+			pointsLargerDist.push_back(pointsB[smallestJ]);
+		}
+	}
+}

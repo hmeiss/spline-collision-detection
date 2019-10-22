@@ -3,9 +3,11 @@
 
 #include "CatmullRom.h"
 #include "BoundingVolumes.h"
+#include "SplineCollDet.h"
 
 
 
+#define EPSILON 0.000001
 #define NUM_BUCKETS 1024
 
 struct Cell
@@ -44,56 +46,26 @@ struct Node
 	Node* right;
 	Sphere bv;
 	std::vector<Eigen::Vector3f> controlPoints;
+	std::vector<Eigen::Vector3f> splinePoints;
+	float radiusRod;
 	
 	//CatmullRom* object;
 };
 
-void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<*Node>& leaves)
+struct CollisionResult
 {
-	Node* nodes = new Node[m_controlPoints.size() - 3];
+	std::vector<Eigen::Vector3f> linePoints;
+};
 
-	for (int i=0; i<m_controlPoints.size()-3; i++)
-	{
-		Eigen::Vector3f p0,p1,p2,p3;
-		p0 = m_controlPoints[i];
-		p1 = m_controlPoints[i+1];
-		p2 = m_controlPoints[i+2];
-		p3 = m_controlPoints[i+3];
+void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);
 
-		nodes[i].controlPoints.push_back(p0);
-		nodes[i].controlPoints.push_back(p1);
-		nodes[i].controlPoints.push_back(p2);
-		nodes[i].controlPoints.push_back(p3);
+void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves);
 
-		nodes[i].type = LEAF;
-		nodes[i].left = NULL;
-		nodes[i].right = NULL;
+Node* BottomUpBVTree(std::vector<Node*> leaves);
 
-		Eigen::Vector3f h = (p2-p1) * 0.5;
-		nodes[i].bv.pos = h + p1;
-		nodes[i].bv.r = h.norm();
-
-		leaves.push_back(nodes[i]);
-	}
-}
+void BVHCollision(Node* a, Node* b, CollisionResult& result);
 
 
-Node* BottomUpBVTree(std::vector<Sphere> spheres)
-{
-	Node* pNodes = new Node[spheres.size()];
-
-	for (int i=0;i<spheres.size();i++)
-	{
-		pNodes[i].type = LEAF;
-		pNodes[i].object = 
-		
-	}
-	while (numObjects > 1)
-	{
-
-
-	}
-}
 
 
 #endif

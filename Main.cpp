@@ -24,6 +24,8 @@
 #include "NewtonSolver.h"
 #include "SplineCollDet.h"
 #include "SplineHelper.h"
+#include "AccelerationStructures.h"
+#include "Mesh.h"
 
 //test
 // width, height, shader id, vertex array object
@@ -277,10 +279,30 @@ int main(int argc, char *argv[])
 	colonEndoCollision.m_colorID = g_colorID;
 	colonEndoCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 
+
+	// BHV
+	std::vector<Node*> leavesA;
+	std::vector<Node*> leavesB;
+	ConstructLeavesCatmullRom(endo, leavesA);
+	ConstructLeavesCatmullRom(colon, leavesB);
+	std::cout << "Points: " << leavesA.size() << std::endl;
+	std::cout << "Points: " << leavesB.size() << std::endl;
+	Node* rootA = BottomUpBVTree(leavesA);
+	Node* rootB = BottomUpBVTree(leavesB);
+	CollisionResult r;
+	BVHCollision(rootA, rootB, r);
+	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+	Line line(1000, r.linePoints);
+	line.m_colorID = g_colorID;
+	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+	for (Eigen::Vector3f v : r.linePoints)
+		std::cout << v[0] << " | " << v[1] << " | " << v[2] << std::endl;
+
+
 	auto start = std::chrono::high_resolution_clock::now();
 	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
 	//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
-	colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
+	//colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
 	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
 	auto end = std::chrono::high_resolution_clock::now();
 	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
@@ -315,7 +337,8 @@ int main(int argc, char *argv[])
 		endo.DrawSpline(g_camera);
 		endo.DrawRod(g_camera);
 
-		colonEndoCollision.Draw(projView);
+		//colonEndoCollision.Draw(projView);
+		line.Draw(g_camera);
 
 		g_shaderManager.UnUse();
 

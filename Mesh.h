@@ -1,7 +1,9 @@
 #ifndef MESH_H
 #define MESH_H
 
+#include <vector>
 #include <Eigen/Dense>
+#include "Camera.h"
 
 struct Vertex
 {
@@ -16,6 +18,26 @@ class Mesh
 		std::vector<Vertex> vertices;
 		
 		Mesh();
+};
+
+class Line
+{
+public:
+	std::vector<Eigen::Vector3f> m_positions;
+	int m_maxVertices;
+
+	GLuint m_VAO_Line;
+	GLuint m_VBO;
+	GLuint m_mvpID;
+	GLuint m_colorID;
+
+	Eigen::Affine3f m_model;
+	Eigen::Vector4f m_color;
+
+	Line(int maxVertices = 30, std::vector<Eigen::Vector3f> positions = {});
+
+	//void BufferLine();
+	void Draw(Camera& camera);
 };
 
 #endif

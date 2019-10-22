@@ -1,6 +1,7 @@
 #include "SplineHelper.h"
 #include <iostream>
 #include <fstream>
+#include <sstream>
 
 
 void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vector3f>& pointsOut)
@@ -34,13 +35,31 @@ void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints)
 
 void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>& controlPoints)
 {
+	//std::cout << controlPoints.size() << std::endl;
+	//std::ifstream file(filePath);
+	//float x,y,z;
+	//while (!file.eof())
+	//{
+	//	file >> x >> y >> z;
+	//	controlPoints.emplace_back(Eigen::Vector3f(x,y,z));
+	//}
+	//file.close();
+	
 	std::ifstream file(filePath);
-	float x,y,z;
-	while (!file.eof())
+	if (file.is_open())
 	{
-		file >> x >> y >> z;
-		controlPoints.push_back(Eigen::Vector3f(x,y,z));
+		std::string line;
+		float x,y,z;
+		while (getline(file, line))
+		{
+			std::istringstream iss(line);
+			iss >> x >> y >> z;
+			controlPoints.emplace_back(Eigen::Vector3f(x,y,z));
+		}
 	}
-	file.close();
+	else
+	{
+		std::cout << "Error reading control points: " << filePath << std::endl;
+	}
 }
 
