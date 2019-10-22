@@ -283,6 +283,13 @@ int main(int argc, char *argv[])
 	// BHV
 	std::vector<Node*> leavesA;
 	std::vector<Node*> leavesB;
+
+
+	auto start = std::chrono::high_resolution_clock::now();
+	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
+	//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
+	//colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
+	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
 	ConstructLeavesCatmullRom(endo, leavesA);
 	ConstructLeavesCatmullRom(colon, leavesB);
 	std::cout << "Points: " << leavesA.size() << std::endl;
@@ -291,25 +298,19 @@ int main(int argc, char *argv[])
 	Node* rootB = BottomUpBVTree(leavesB);
 	CollisionResult r;
 	BVHCollision(rootA, rootB, r);
-	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
-	Line line(1000, r.linePoints);
-	line.m_colorID = g_colorID;
-	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-	for (Eigen::Vector3f v : r.linePoints)
-		std::cout << v[0] << " | " << v[1] << " | " << v[2] << std::endl;
-
-
-	auto start = std::chrono::high_resolution_clock::now();
-	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
-	//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
-	//colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
-	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
 	auto end = std::chrono::high_resolution_clock::now();
 	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
 	//curveCollision.GenerateLines();
 	curveCollision.GenerateLinesFromSurface();
 	colonEndoCollision.GenerateLinesFromSurface();
 	//std::cout << curveCollision.m_results.size() << std::endl;
+	
+	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+	Line line(1000, r.linePoints);
+	line.m_colorID = g_colorID;
+	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+	//for (Eigen::Vector3f v : r.linePoints)
+	//	std::cout << v[0] << " | " << v[1] << " | " << v[2] << std::endl;
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
