@@ -14,10 +14,19 @@ struct Vertex
 
 class Mesh
 {
-	public:
-		std::vector<Vertex> vertices;
-		
-		Mesh();
+public:
+	std::vector<Vertex> vertices;
+
+	GLuint m_VAO;
+	GLuint m_mvpID;
+	GLuint m_mvID;
+	GLuint m_normalID;
+	GLuint m_colorID;
+	GLuint m_lightID;
+
+	Mesh();
+
+	Draw(Camera& camera);
 };
 
 class Line
@@ -39,5 +48,8 @@ public:
 	//void BufferLine();
 	void Draw(Camera& camera);
 };
+
+
+void GenerateSphereMesh(Mesh& mesh );
 
 #endif
