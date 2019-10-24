@@ -102,7 +102,7 @@ void main()
 
   color = vec4(ambientColor +
                       lambertian * diffuseColor +
-                      specular * specColor, 1.0);
-	color = color * vec4(vec3(noise(texCoord * 10.0) * 0.1 + 0.85), 1.0);
+                      specular * specColor, ObjectColor.a);
+	color = color * vec4(vec3(noise(texCoord * 10.0) * 0.1 + 0.85), ObjectColor.a);
 }
 

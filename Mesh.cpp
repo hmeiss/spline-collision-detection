@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include <math.h>
 
 
 Line::Line(int maxVertices, std::vector<Eigen::Vector3f> positions) : 
@@ -42,4 +43,144 @@ void Line::Draw(Camera& camera)
 	glBindVertexArray(m_VAO_Line);
 	glDrawArrays(GL_LINES, 0, m_positions.size());
 	glBindVertexArray(0);
+}
+
+Mesh::Mesh() :
+	m_model(Eigen::Affine3f::Identity()), m_color(Eigen::Vector4f(1,0,0,1))
+{
+}
+
+void Mesh::Buffer()
+{
+	glGenVertexArrays(1, &m_VAO);
+	GLuint VBO; 
+	glGenBuffers(1, &VBO);
+	glBindVertexArray(m_VAO);
+
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(Vertex), m_vertices[0].position.data(), GL_STATIC_DRAW);
+	// vertex position
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
+	// vertex normal
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+	// vertex texture coords
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
+
+	//std::cout << sizeof(Vertex) <<std::endl;
+}
+
+void Mesh::Draw(Camera& camera)
+{
+	Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
+	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
+	Eigen::Matrix4f modelview = camera.view * m_model.matrix();
+	glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
+	Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+	glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
+
+	glUniform4fv(m_colorID, 1, m_color.data());
+
+	Eigen::Vector4f lightPos(10.0, 10.0, 10.0, 1.0);
+	Eigen::Vector4f l = camera.view * lightPos;
+	//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+	Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+	glUniform3fv(m_lightID, 1, lightEye.data());
+
+	glBindVertexArray(m_VAO);
+	glDrawArrays(GL_TRIANGLES, 0, m_vertices.size());
+	//glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
+	glBindVertexArray(0);
+}
+
+void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCount)
+{
+	std::vector<Vertex> vertices;
+	vertices.reserve(sectorCount * stackCount * 2 * 3);
+	float x, y, z, xy;                              // vertex position
+	float nx, ny, nz, lengthInv = 1.0f / radius;    // vertex normal
+	float s, t;                                     // vertex texCoord
+
+	float sectorStep = 2 * M_PI / float(sectorCount);
+	float stackStep = M_PI / float(stackCount);
+	float sectorAngle, stackAngle;
+
+	for(int i = 0; i <= stackCount; ++i)
+	{
+		stackAngle = M_PI / 2 - i * stackStep;        // starting from pi/2 to -pi/2
+		xy = radius * std::cos(stackAngle);             // r * cos(u)
+		z = radius * std::sin(stackAngle);              // r * sin(u)
+
+		// add (sectorCount+1) vertices per stack
+		// the first and last vertices have same position and normal, but different tex coords
+		for(int j = 0; j <= sectorCount; ++j)
+		{
+			sectorAngle = j * sectorStep;           // starting from 0 to 2pi
+
+			Vertex vertex;
+
+			// vertex position (x, y, z)
+			x = xy * std::cos(sectorAngle);             // r * cos(u) * cos(v)
+			y = xy * std::sin(sectorAngle);             // r * cos(u) * sin(v)
+			vertex.position[0] = x;
+			vertex.position[1] = y;
+			vertex.position[2] = z;
+
+			// normalized vertex normal (nx, ny, nz)
+			nx = x * lengthInv;
+			ny = y * lengthInv;
+			nz = z * lengthInv;
+			vertex.normal[0] = nx;
+			vertex.normal[1] = ny;
+			vertex.normal[2] = nz;
+
+			// vertex tex coord (s, t) range between [0, 1]
+			s = (float)j / sectorCount;
+			t = (float)i / stackCount;
+			vertex.texCoord[0] = s;
+			vertex.texCoord[1] = t;
+
+			vertices.push_back(vertex);	
+		}
+	}
+
+	// generate CCW index list of sphere triangles
+	//std::vector<int> indices;
+	int k1, k2;
+	for(int i = 0; i < stackCount; ++i)
+	{
+		k1 = i * (sectorCount + 1);     // beginning of current stack
+		k2 = k1 + sectorCount + 1;      // beginning of next stack
+
+		for(int j = 0; j < sectorCount; ++j, ++k1, ++k2)
+		{
+			// 2 triangles per sector excluding first and last stacks
+			// k1 => k2 => k1+1
+			if(i != 0)
+			{
+				//indices.push_back(k1);
+				//indices.push_back(k2);
+				//indices.push_back(k1 + 1);
+				mesh.m_vertices.push_back(vertices[k1]);
+				mesh.m_vertices.push_back(vertices[k2]);
+				mesh.m_vertices.push_back(vertices[k1 + 1]);
+			}
+
+			// k1+1 => k2 => k2+1
+			if(i != (stackCount-1))
+			{
+				//indices.push_back(k1 + 1);
+				//indices.push_back(k2);
+				//indices.push_back(k2 + 1);
+				mesh.m_vertices.push_back(vertices[k1 + 1]);
+				mesh.m_vertices.push_back(vertices[k2]);
+				mesh.m_vertices.push_back(vertices[k2 + 1]);
+			}
+		}
+	}
 }

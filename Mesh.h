@@ -15,7 +15,9 @@ struct Vertex
 class Mesh
 {
 public:
-	std::vector<Vertex> vertices;
+	std::vector<Vertex> m_vertices;
+	Eigen::Affine3f m_model;
+	Eigen::Vector4f m_color;
 
 	GLuint m_VAO;
 	GLuint m_mvpID;
@@ -25,8 +27,8 @@ public:
 	GLuint m_lightID;
 
 	Mesh();
-
-	Draw(Camera& camera);
+	void Buffer();
+	void Draw(Camera& camera);
 };
 
 class Line
@@ -50,6 +52,6 @@ public:
 };
 
 
-void GenerateSphereMesh(Mesh& mesh );
+void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCount);
 
 #endif

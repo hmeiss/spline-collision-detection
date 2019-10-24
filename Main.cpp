@@ -178,6 +178,8 @@ int main(int argc, char *argv[])
 
 	//glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
 	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
@@ -283,6 +285,8 @@ int main(int argc, char *argv[])
 	// BHV
 	std::vector<Node*> leavesA;
 	std::vector<Node*> leavesB;
+	std::vector<Mesh> leavesMeshA;
+	std::vector<Mesh> leavesMeshB;
 
 
 	auto start = std::chrono::high_resolution_clock::now();
@@ -292,8 +296,12 @@ int main(int argc, char *argv[])
 	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
 	ConstructLeavesCatmullRom(endo, leavesA);
 	ConstructLeavesCatmullRom(colon, leavesB);
+
+	GenerateSphereFromLeaves(leavesA, leavesMeshA);
+	GenerateSphereFromLeaves(leavesB, leavesMeshB);
+
+	std::cout << "Points: " << leavesMeshA.size() << std::endl;
 	std::cout << "Points: " << leavesA.size() << std::endl;
-	std::cout << "Points: " << leavesB.size() << std::endl;
 	Node* rootA = BottomUpBVTree(leavesA);
 	Node* rootB = BottomUpBVTree(leavesB);
 	CollisionResult r;
@@ -308,9 +316,70 @@ int main(int argc, char *argv[])
 	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 	Line line(1000, r.linePoints);
 	line.m_colorID = g_colorID;
+	line.m_mvpID = g_mvpID;
 	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 	//for (Eigen::Vector3f v : r.linePoints)
 	//	std::cout << v[0] << " | " << v[1] << " | " << v[2] << std::endl;
+	
+	//Mesh sphere;
+	//GenerateSphereMesh(sphere, 0.1, 20, 20);
+	//sphere.Buffer();
+	//sphere.m_colorID = g_colorID;
+	//sphere.m_mvpID = g_mvpID;
+	//sphere.m_mvID = g_mvID;
+	//sphere.m_normalID = g_normalID;
+	//sphere.m_lightID = g_lightID;
+
+	std::vector<Mesh> spheresA;
+	std::vector<Mesh> spheresB;
+	GenerateSphereFromTree(rootA, spheresA);
+	GenerateSphereFromTree(rootB, spheresB);
+
+	for (Mesh& sphere : spheresA)
+	{
+		sphere.m_colorID = g_colorID;
+		sphere.m_mvpID = g_mvpID;
+		sphere.m_mvID = g_mvID;
+		sphere.m_normalID = g_normalID;
+		sphere.m_lightID = g_lightID;
+
+		sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		sphere.Buffer();
+	}
+	for (Mesh& sphere : spheresB)
+	{
+		sphere.m_colorID = g_colorID;
+		sphere.m_mvpID = g_mvpID;
+		sphere.m_mvID = g_mvID;
+		sphere.m_normalID = g_normalID;
+		sphere.m_lightID = g_lightID;
+
+		sphere.m_color = Eigen::Vector4f(0,0,1,1);
+		sphere.Buffer();
+	}
+	for (Mesh& sphere : leavesMeshA)
+	{
+		sphere.m_colorID = g_colorID;
+		sphere.m_mvpID = g_mvpID;
+		sphere.m_mvID = g_mvID;
+		sphere.m_normalID = g_normalID;
+		sphere.m_lightID = g_lightID;
+
+		sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		sphere.Buffer();
+	}
+	for (Mesh& sphere : leavesMeshB)
+	{
+		sphere.m_colorID = g_colorID;
+		sphere.m_mvpID = g_mvpID;
+		sphere.m_mvID = g_mvID;
+		sphere.m_normalID = g_normalID;
+		sphere.m_lightID = g_lightID;
+
+		sphere.m_color = Eigen::Vector4f(0,0,1,1);
+		sphere.Buffer();
+	}
+	std::cout << "Size : " << spheresA.size() << " | " << spheresB.size() << std::endl;
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
@@ -340,6 +409,17 @@ int main(int argc, char *argv[])
 
 		//colonEndoCollision.Draw(projView);
 		line.Draw(g_camera);
+
+		//sphere.Draw(g_camera);
+
+		//for (Mesh& m : spheresA)
+		//	m.Draw(g_camera);	
+		//for (Mesh& m : spheresB)
+		//	m.Draw(g_camera);	
+		for (Mesh& m : leavesMeshA)
+			m.Draw(g_camera);	
+		for (Mesh& m : leavesMeshB)
+			m.Draw(g_camera);	
 
 		g_shaderManager.UnUse();
 

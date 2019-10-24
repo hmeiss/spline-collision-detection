@@ -43,14 +43,14 @@ void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves)
 	for (int i=0; i<spline.m_controlPoints.size()-3; i++)
 	{
 		Eigen::Vector3f p0,p1,p2,p3;
-		//p0 = spline.m_model * spline.m_controlPoints[i];
-		//p1 = spline.m_model * spline.m_controlPoints[i+1];
-		//p2 = spline.m_model * spline.m_controlPoints[i+2];
-		//p3 = spline.m_model * spline.m_controlPoints[i+3];
-		p0 = spline.m_controlPoints[i];
-		p1 = spline.m_controlPoints[i+1];
-		p2 = spline.m_controlPoints[i+2];
-		p3 = spline.m_controlPoints[i+3];
+		p0 = spline.m_model * spline.m_controlPoints[i];
+		p1 = spline.m_model * spline.m_controlPoints[i+1];
+		p2 = spline.m_model * spline.m_controlPoints[i+2];
+		p3 = spline.m_model * spline.m_controlPoints[i+3];
+		//p0 = spline.m_controlPoints[i];
+		//p1 = spline.m_controlPoints[i+1];
+		//p2 = spline.m_controlPoints[i+2];
+		//p3 = spline.m_controlPoints[i+3];
 
 		nodes[i].controlPoints.push_back(p0);
 		nodes[i].controlPoints.push_back(p1);
@@ -135,5 +135,39 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result)
 			//if (a->right != NULL)
 				BVHCollision(a->right, b, result);
 		}
+	}
+}
+
+void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes)
+{
+	if (root == NULL)
+	{
+		std::cout << "NULL should not happen" << std::endl;
+		return;
+	}
+	if (root->type == LEAF)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		mesh.m_model = Eigen::Translation3f(root->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(3,0,0);
+		GenerateSphereMesh(mesh, root->bv.r, 20, 20);
+		return;
+	}
+	GenerateSphereFromTree(root->left, meshes);
+	GenerateSphereFromTree(root->right, meshes);
+}
+
+void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes)
+{
+	for (Node* leaf : leaves)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(3,0,0);
+		GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
 	}
 }

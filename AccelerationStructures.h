@@ -65,7 +65,8 @@ Node* BottomUpBVTree(std::vector<Node*> leaves);
 
 void BVHCollision(Node* a, Node* b, CollisionResult& result);
 
+void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes);
 
-
+void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes);
 
 #endif
