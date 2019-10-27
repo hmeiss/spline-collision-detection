@@ -3,6 +3,7 @@
 
 #include "Bezier.h"
 #include "CatmullRom.h"
+#include <unordered_map>
 
 class BezierDistance
 {
@@ -68,7 +69,9 @@ public:
 };
 
 void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
-		float distLarger, std::vector<Eigen::Vector3f>& pointsLargerDist);
+		float distLarger, std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& pointsLargerDist);
 
+void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
+		float distLarger, std::vector<Eigen::Vector3f>& pointsLargerDist);
 
 #endif

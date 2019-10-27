@@ -36,6 +36,34 @@ void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s)
 	}
 }
 
+std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
+{
+	float d2 = subRadius * subRadius;
+	for (auto it=map.begin();it!=map.end();it++)
+	{
+		if (it->second.first > d2)
+		{
+			linePoints.push_back(*(it->first));	
+			linePoints.push_back(*(it->second.second));	
+		}
+	}	
+	return linePoints;
+}
+
+//void CollisionResult::FilterCollisionPoints()
+//{
+//	for (int i=0; i<linePoints.size(); i++)
+//	{
+//		for (int j=0; j<linePoints.size(); j++)
+//		{
+//			if (i != j)
+//			{
+//
+//			}
+//		}
+//	}
+//}
+
 void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves)
 {
 	Node* nodes = new Node[spline.m_controlPoints.size() - 3];
@@ -70,7 +98,7 @@ void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves)
 	}
 }
 
-Node* BottomUpBVTree(std::vector<Node*> leaves)
+Node* BottomUpBVTree(std::vector<Node*>& leaves)
 {
 	int numObjects = leaves.size();
 	bool left = true;
@@ -100,10 +128,8 @@ Node* BottomUpBVTree(std::vector<Node*> leaves)
 		numObjects--;
 		left = !left;
 	}
-	if (left)
-		return leaves[ri+1];
-	else
-		return leaves[li-1];
+	// At the end both "pointers" (li,ri) point at the same index
+	return leaves[li];
 }
 
 void BVHCollision(Node* a, Node* b, CollisionResult& result)
@@ -116,8 +142,9 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result)
 			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
 		if (b->splinePoints.empty())
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0);
-		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
-		std::cout << "found leaves: " << result.linePoints.size() << std::endl;
+		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.map); 
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
 	}
 	else
 	{
@@ -138,6 +165,7 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result)
 	}
 }
 
+
 void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes)
 {
 	if (root == NULL)
@@ -145,14 +173,14 @@ void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes)
 		std::cout << "NULL should not happen" << std::endl;
 		return;
 	}
+	Mesh tmp;
+	meshes.push_back(tmp);
+	Mesh& mesh = meshes.back();
+	mesh.m_model = Eigen::Translation3f(root->bv.pos);
+	//mesh.m_model = Eigen::Translation3f(3,0,0);
+	GenerateSphereMesh(mesh, root->bv.r, 20, 20);
 	if (root->type == LEAF)
 	{
-		Mesh tmp;
-		meshes.push_back(tmp);
-		Mesh& mesh = meshes.back();
-		mesh.m_model = Eigen::Translation3f(root->bv.pos);
-		//mesh.m_model = Eigen::Translation3f(3,0,0);
-		GenerateSphereMesh(mesh, root->bv.r, 20, 20);
 		return;
 	}
 	GenerateSphereFromTree(root->left, meshes);

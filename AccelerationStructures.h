@@ -55,13 +55,18 @@ struct Node
 struct CollisionResult
 {
 	std::vector<Eigen::Vector3f> linePoints;
+	std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>> map;
+
+	float subRadius;
+
+	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
 };
 
 void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);
 
 void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves);
 
-Node* BottomUpBVTree(std::vector<Node*> leaves);
+Node* BottomUpBVTree(std::vector<Node*>& leaves);
 
 void BVHCollision(Node* a, Node* b, CollisionResult& result);
 
