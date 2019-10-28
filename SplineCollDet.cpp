@@ -513,12 +513,7 @@ void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vec
 		}
 		else
 		{
-			Eigen::Vector3f* tmp = &pointsA[i];
 			pointsLargerDist[&pointsA[i]] = std::make_pair(smallestDist, &pointsB[smallestJ]);
-			if (tmp->hasNaN())
-			{
-				std::cout << "NOWAY " << pointsA.size() << " " << pointsB.size() << std::endl;
-			}
 		}
 
 		//it = pointsLargerDist.find(&pointsB[smallestJ]);

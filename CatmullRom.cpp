@@ -82,10 +82,6 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 		//points[i] = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
 
 		splinePoints.push_back(C);
-		if (C.hasNaN())
-		{
-			std::cout << "WHY" << std::endl;
-		}
 	}
 }
 

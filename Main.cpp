@@ -321,6 +321,7 @@ int main(int argc, char *argv[])
 	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 
 	Line line(1000, r.linePoints);
+	line.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 	line.m_colorID = g_colorID;
 	line.m_mvpID = g_mvpID;
 	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);

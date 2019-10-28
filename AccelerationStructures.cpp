@@ -38,18 +38,13 @@ void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s)
 
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 {
-	Eigen::IOFormat CleanFmt(4, 0, ", ", "\n", "[", "]");
 	float d2 = subRadius * subRadius;
-	std::cout << "REAL D2: " << d2 << std::endl;
 	for (auto it=map.begin();it!=map.end();it++)
 	{
 		if (it->second.first > d2)
 		{
 			linePoints.push_back(*(it->first));
 			linePoints.push_back(*(it->second.second));
-			std::cout << it->first->format(CleanFmt) << std::endl;
-			std::cout << "dist2 entry: " << it->second.first << std::endl; 
-			std::cout << "dist2: " << ((*(it->first))-(*(it->second.second))).squaredNorm() << std::endl; 
 		}
 	}
 	return linePoints;
@@ -76,14 +71,14 @@ void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves)
 	for (int i=0; i<spline.m_controlPoints.size()-3; i++)
 	{
 		Eigen::Vector3f p0,p1,p2,p3;
-		p0 = spline.m_model * spline.m_controlPoints[i];
-		p1 = spline.m_model * spline.m_controlPoints[i+1];
-		p2 = spline.m_model * spline.m_controlPoints[i+2];
-		p3 = spline.m_model * spline.m_controlPoints[i+3];
-		//p0 = spline.m_controlPoints[i];
-		//p1 = spline.m_controlPoints[i+1];
-		//p2 = spline.m_controlPoints[i+2];
-		//p3 = spline.m_controlPoints[i+3];
+		//p0 = spline.m_model * spline.m_controlPoints[i];
+		//p1 = spline.m_model * spline.m_controlPoints[i+1];
+		//p2 = spline.m_model * spline.m_controlPoints[i+2];
+		//p3 = spline.m_model * spline.m_controlPoints[i+3];
+		p0 = spline.m_controlPoints[i];
+		p1 = spline.m_controlPoints[i+1];
+		p2 = spline.m_controlPoints[i+2];
+		p3 = spline.m_controlPoints[i+3];
 
 		nodes[i].controlPoints.push_back(p0);
 		nodes[i].controlPoints.push_back(p1);
@@ -144,13 +139,9 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result)
 	if (a->type == LEAF && b->type == LEAF)
 	{
 		if (a->splinePoints.empty())
-		{
 			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
-		}
 		if (b->splinePoints.empty())
-		{
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0);
-		}
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
