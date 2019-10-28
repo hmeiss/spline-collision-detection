@@ -38,15 +38,20 @@ void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s)
 
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 {
+	Eigen::IOFormat CleanFmt(4, 0, ", ", "\n", "[", "]");
 	float d2 = subRadius * subRadius;
+	std::cout << "REAL D2: " << d2 << std::endl;
 	for (auto it=map.begin();it!=map.end();it++)
 	{
 		if (it->second.first > d2)
 		{
-			linePoints.push_back(*(it->first));	
-			linePoints.push_back(*(it->second.second));	
+			linePoints.push_back(*(it->first));
+			linePoints.push_back(*(it->second.second));
+			std::cout << it->first->format(CleanFmt) << std::endl;
+			std::cout << "dist2 entry: " << it->second.first << std::endl; 
+			std::cout << "dist2: " << ((*(it->first))-(*(it->second.second))).squaredNorm() << std::endl; 
 		}
-	}	
+	}
 	return linePoints;
 }
 
@@ -139,9 +144,13 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result)
 	if (a->type == LEAF && b->type == LEAF)
 	{
 		if (a->splinePoints.empty())
+		{
 			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		}
 		if (b->splinePoints.empty())
+		{
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0);
+		}
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;

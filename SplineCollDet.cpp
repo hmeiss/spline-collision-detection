@@ -1,4 +1,5 @@
 #include "SplineCollDet.h"
+#include <iostream>
 
 BezierDistance::BezierDistance(Bezier& b1, Bezier& b2, unsigned int maxSegments) : 
 	m_bezier1(b1), m_bezier2(b2), t1(0.0f), t2(0.0f)
@@ -499,6 +500,7 @@ void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vec
 			}
 		}
 		// Found local smallest dist
+		
 
 		// Update Global State
 		auto it = pointsLargerDist.find(&pointsA[i]);
@@ -511,7 +513,12 @@ void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vec
 		}
 		else
 		{
+			Eigen::Vector3f* tmp = &pointsA[i];
 			pointsLargerDist[&pointsA[i]] = std::make_pair(smallestDist, &pointsB[smallestJ]);
+			if (tmp->hasNaN())
+			{
+				std::cout << "NOWAY " << pointsA.size() << " " << pointsB.size() << std::endl;
+			}
 		}
 
 		//it = pointsLargerDist.find(&pointsB[smallestJ]);
