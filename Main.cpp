@@ -351,6 +351,7 @@ int main(int argc, char *argv[])
 		sphere.m_lightID = g_lightID;
 
 		sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
 		sphere.Buffer();
 	}
 	for (Mesh& sphere : spheresB)
@@ -362,6 +363,8 @@ int main(int argc, char *argv[])
 		sphere.m_lightID = g_lightID;
 
 		sphere.m_color = Eigen::Vector4f(0,0,1,1);
+		//sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
 		sphere.Buffer();
 	}
 	for (Mesh& sphere : leavesMeshA)
@@ -419,8 +422,8 @@ int main(int argc, char *argv[])
 
 		//sphere.Draw(g_camera);
 
-		//for (Mesh& m : spheresA)
-		//	m.Draw(g_camera);	
+		for (Mesh& m : spheresA)
+			m.Draw(g_camera);	
 		//for (Mesh& m : spheresB)
 		//	m.Draw(g_camera);	
 		//for (Mesh& m : leavesMeshA)

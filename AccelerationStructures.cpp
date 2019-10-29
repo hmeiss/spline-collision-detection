@@ -105,32 +105,81 @@ Node* BottomUpBVTree(std::vector<Node*>& leaves)
 	int li = 0;
 	int ri = numObjects - 1;
 
+	std::vector<Node*>* tmp1 = new std::vector<Node*>;
+	std::vector<Node*>* tmp2 = new std::vector<Node*>;
+	tmp1->reserve(leaves.size());
+	tmp2->reserve(leaves.size());
+	*tmp1 = leaves;
 	while (numObjects > 1)
 	{
-		Node* newPair = new Node;
-		newPair->type = NODE;
-		if (left)
+		for (int i=0; i<tmp1->size();i+=2)
 		{
-			newPair->left = leaves[li];
-			newPair->right = leaves[li+1];
-			SphereEnclosingSpheres(leaves[li]->bv, leaves[li+1]->bv, newPair->bv);
-			leaves[li+1] = newPair;
-			li++;
+			if (i+1 < tmp1->size())
+			{
+				Node* newPair = new Node;
+				newPair->type = NODE;
+				newPair->left = (*tmp1)[i];
+				newPair->right = (*tmp1)[i+1];
+				SphereEnclosingSpheres((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
+				tmp2->push_back(newPair);
+			}
+			else
+			{
+				tmp2->push_back((*tmp1)[i]);
+			}
 		}
-		else
-		{
-			newPair->left = leaves[ri];
-			newPair->right = leaves[ri-1];
-			SphereEnclosingSpheres(leaves[ri]->bv, leaves[ri-1]->bv, newPair->bv);  
-			leaves[ri-1] = newPair;
-			ri--;
-		}
-		numObjects--;
-		left = !left;
+		numObjects = tmp2->size();
+		std::vector<Node*>* x = tmp1;
+		tmp1 = tmp2;
+		tmp2 = x;
+		tmp2->clear();
+		//while (li < numObjects / 2)
+		//{
+		//	newPair->left = leaves[li];
+		//	newPair->right = leaves[li+1];
+		//	SphereEnclosingSpheres(leaves[li]->bv, leaves[li+1]->bv, newPair->bv);
+		//	leaves[li+1] = newPair;
+		//	li++;
+		//}
 	}
 	// At the end both "pointers" (li,ri) point at the same index
-	return leaves[li];
+	
+	return (*tmp1)[0];
 }
+
+//Node* BottomUpBVTree(std::vector<Node*>& leaves)
+//{
+//	int numObjects = leaves.size();
+//	bool left = true;
+//	int li = 0;
+//	int ri = numObjects - 1;
+//
+//	while (numObjects > 1)
+//	{
+//		Node* newPair = new Node;
+//		newPair->type = NODE;
+//		if (left)
+//		{
+//			newPair->left = leaves[li];
+//			newPair->right = leaves[li+1];
+//			SphereEnclosingSpheres(leaves[li]->bv, leaves[li+1]->bv, newPair->bv);
+//			leaves[li+1] = newPair;
+//			li++;
+//		}
+//		else
+//		{
+//			newPair->left = leaves[ri];
+//			newPair->right = leaves[ri-1];
+//			SphereEnclosingSpheres(leaves[ri]->bv, leaves[ri-1]->bv, newPair->bv);  
+//			leaves[ri-1] = newPair;
+//			ri--;
+//		}
+//		numObjects--;
+//		left = !left;
+//	}
+//	// At the end both "pointers" (li,ri) point at the same index
+//	return leaves[li];
+//}
 
 void BVHCollision(Node* a, Node* b, CollisionResult& result)
 {
