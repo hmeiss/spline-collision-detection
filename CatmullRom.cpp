@@ -3,9 +3,11 @@
 #include <iostream>
 
 CatmullRom::CatmullRom(std::vector<Eigen::Vector3f> controlPoints) :
-	m_controlPoints(controlPoints), m_nSegments(30), m_alpha(0), m_radiusRod(0.1)
+	m_controlPoints(controlPoints), m_nSegments(30), m_alpha(0), m_radiusRod(0.1),
+	m_splinePoints(m_line.m_vertices)
 {
 	m_model = Eigen::Affine3f::Identity();
+	m_line.m_primitiveMode = GL_LINE_STRIP;
 }
 
 CatmullRom::~CatmullRom()
@@ -142,32 +144,40 @@ float CatmullRom::GetT(float t, float alpha, Eigen::Vector3f p0, Eigen::Vector3f
 
 void CatmullRom::BufferSpline()
 {
-	glGenVertexArrays(1, &m_VAO_Line);
-	GLuint VBO;
-	glGenBuffers(1, &VBO);
-	glBindVertexArray(m_VAO_Line);
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float)*m_splinePoints.size(), m_splinePoints[0].data(), GL_STATIC_DRAW);
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	glBindVertexArray(0);
+	//glGenVertexArrays(1, &m_VAO_Line);
+	//GLuint VBO;
+	//glGenBuffers(1, &VBO);
+	//glBindVertexArray(m_VAO_Line);
+	//glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	//glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float)*m_splinePoints.size(), m_splinePoints[0].data(), GL_STATIC_DRAW);
+	//glEnableVertexAttribArray(0);
+	//glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
+	//glBindBuffer(GL_ARRAY_BUFFER, 0);
+	//glBindVertexArray(0);
+	
+	m_line.Buffer();
+	m_line.m_model = m_model;
+	m_line.m_mvpID = m_mvpID;
+	m_line.m_colorID = m_colorID;
+	m_line.m_color = m_color;
 }
 
 void CatmullRom::DrawSpline(Camera& camera)
 {
-	Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
-	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
-	Eigen::Matrix4f modelview = camera.view * m_model.matrix();
-	glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
-	Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
-	glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
+	//Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
+	//glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
+	//Eigen::Matrix4f modelview = camera.view * m_model.matrix();
+	//glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
+	//Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+	//glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
 
-	glUniform4fv(m_colorID, 1, m_color.data());
+	//glUniform4fv(m_colorID, 1, m_color.data());
 
-	glBindVertexArray(m_VAO_Line);
-	glDrawArrays(GL_LINE_STRIP, 0, m_splinePoints.size());
-	glBindVertexArray(0);
+	//glBindVertexArray(m_VAO_Line);
+	//glDrawArrays(GL_LINE_STRIP, 0, m_splinePoints.size());
+	//glBindVertexArray(0);
+	
+	m_line.Draw(camera);
 }
 
 

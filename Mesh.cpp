@@ -1,28 +1,81 @@
 #include "Mesh.h"
 #include <math.h>
+#include <iostream>
 
 
-Line::Line(int maxVertices, std::vector<Eigen::Vector3f> positions) : 
-	m_maxVertices(maxVertices), m_positions(positions)
+Line::Line(int maxVertices, std::vector<Eigen::Vector3f> vertices) : 
+	m_maxVertices(maxVertices), m_vertices(vertices), m_primitiveMode(GL_LINES)
 {
 	m_model = Eigen::Affine3f::Identity();
 
-	int n = m_positions.size();
+	int n = m_vertices.size();
 	if (m_maxVertices < n)
 		m_maxVertices = n;
 
-	glGenVertexArrays(1, &m_VAO_Line);
+	glGenVertexArrays(1, &m_VAO);
 	glGenBuffers(1, &m_VBO);
-	glBindVertexArray(m_VAO_Line);
+	glBindVertexArray(m_VAO);
 	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
 	if (n > 0)
-		glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_maxVertices, m_positions[0].data(), GL_DYNAMIC_DRAW);
+		glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_maxVertices, m_vertices[0].data(), GL_DYNAMIC_DRAW);
 	else
 		glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_maxVertices, NULL, GL_DYNAMIC_DRAW);
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
+
+	m_vertexBufferSize = m_maxVertices * 3 * sizeof(float);
+}
+
+void Line::Buffer()
+{
+	unsigned int vertexBufferSize = m_vertices.size() * sizeof(Eigen::Vector3f);
+	if (vertexBufferSize <= m_vertexBufferSize)
+	{
+		// Can use same buffer
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBufferSubData(GL_ARRAY_BUFFER, 0, vertexBufferSize, m_vertices[0].data());
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		//std::cout << "UPDATE" << std::endl;
+	}
+	else if (m_vertexBufferSize == 0)
+	{
+		CreateBuffer();
+	}
+	else
+	{
+		glDeleteVertexArrays(1, &m_VAO);
+		glDeleteBuffers(1, &m_VBO);
+		CreateBuffer();
+	}
+	//std::cout << sizeof(Vertex) <<std::endl;
+}
+
+void Line::CreateBuffer()
+{
+		unsigned int vertexBufferSize = m_vertices.size() * sizeof(Eigen::Vector3f);
+
+		glGenVertexArrays(1, &m_VAO);
+		glGenBuffers(1, &m_VBO);
+		glBindVertexArray(m_VAO);
+
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].data(), GL_DYNAMIC_DRAW);
+		// vertex position
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector3f), (GLvoid*)0);
+		// vertex normal
+		//glEnableVertexAttribArray(1);
+		//glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+		//// vertex texture coords
+		//glEnableVertexAttribArray(2);
+		//glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glBindVertexArray(0);
+
+		m_vertexBufferSize = vertexBufferSize;
 }
 
 void Line::Draw(Camera& camera)
@@ -40,39 +93,63 @@ void Line::Draw(Camera& camera)
 	//glBufferSubData(GL_ARRAY_BUFFER, 0, 3 * sizeof(float) * m_lines.size(), m_lines.data());
 	//glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-	glBindVertexArray(m_VAO_Line);
-	glDrawArrays(GL_LINES, 0, m_positions.size());
+	glBindVertexArray(m_VAO);
+	glDrawArrays(m_primitiveMode, 0, m_vertices.size());
 	glBindVertexArray(0);
 }
 
 Mesh::Mesh() :
-	m_model(Eigen::Affine3f::Identity()), m_color(Eigen::Vector4f(1,0,0,1))
+	m_model(Eigen::Affine3f::Identity()), m_color(Eigen::Vector4f(1,0,0,1)),
+	m_VAO(0), m_VBO(0), m_vertexBufferSize(0) 
 {
 }
 
 void Mesh::Buffer()
 {
-	glGenVertexArrays(1, &m_VAO);
-	GLuint VBO; 
-	glGenBuffers(1, &VBO);
-	glBindVertexArray(m_VAO);
-
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(Vertex), m_vertices[0].position.data(), GL_STATIC_DRAW);
-	// vertex position
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
-	// vertex normal
-	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
-	// vertex texture coords
-	glEnableVertexAttribArray(2);
-	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
-
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	glBindVertexArray(0);
-
+	unsigned int vertexBufferSize = m_vertices.size() * sizeof(Vertex);
+	if (vertexBufferSize <= m_vertexBufferSize)
+	{
+		// Can use same buffer
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBufferSubData(GL_ARRAY_BUFFER, 0, vertexBufferSize, m_vertices[0].position.data());
+	}
+	else if (m_vertexBufferSize == 0)
+	{
+		CreateBuffer();
+	}
+	else
+	{
+		glDeleteVertexArrays(1, &m_VAO);
+		glDeleteBuffers(1, &m_VBO);
+		CreateBuffer();
+	}
 	//std::cout << sizeof(Vertex) <<std::endl;
+}
+
+void Mesh::CreateBuffer()
+{
+		unsigned int vertexBufferSize = m_vertices.size() * sizeof(Vertex);
+
+		glGenVertexArrays(1, &m_VAO);
+		glGenBuffers(1, &m_VBO);
+		glBindVertexArray(m_VAO);
+
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].position.data(), GL_DYNAMIC_DRAW);
+		// vertex position
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
+		// vertex normal
+		glEnableVertexAttribArray(1);
+		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+		// vertex texture coords
+		glEnableVertexAttribArray(2);
+		glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glBindVertexArray(0);
+
+		m_vertexBufferSize = vertexBufferSize;
 }
 
 void Mesh::Draw(Camera& camera)
@@ -163,9 +240,6 @@ void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCoun
 			// k1 => k2 => k1+1
 			if(i != 0)
 			{
-				//indices.push_back(k1);
-				//indices.push_back(k2);
-				//indices.push_back(k1 + 1);
 				mesh.m_vertices.push_back(vertices[k1]);
 				mesh.m_vertices.push_back(vertices[k2]);
 				mesh.m_vertices.push_back(vertices[k1 + 1]);
@@ -174,9 +248,6 @@ void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCoun
 			// k1+1 => k2 => k2+1
 			if(i != (stackCount-1))
 			{
-				//indices.push_back(k1 + 1);
-				//indices.push_back(k2);
-				//indices.push_back(k2 + 1);
 				mesh.m_vertices.push_back(vertices[k1 + 1]);
 				mesh.m_vertices.push_back(vertices[k2]);
 				mesh.m_vertices.push_back(vertices[k2 + 1]);

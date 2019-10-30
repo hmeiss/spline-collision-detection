@@ -105,6 +105,7 @@ float fprime(float x)
 	return 3*x*x - 2*x;
 }
 
+void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed);
 
 int main(int argc, char *argv[])
 {
@@ -314,8 +315,10 @@ int main(int argc, char *argv[])
 	auto end = std::chrono::high_resolution_clock::now();
 	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
 	//curveCollision.GenerateLines();
-	curveCollision.GenerateLinesFromSurface();
-	colonEndoCollision.GenerateLinesFromSurface();
+	
+	//curveCollision.GenerateLinesFromSurface();
+	//colonEndoCollision.GenerateLinesFromSurface();
+
 	//std::cout << curveCollision.m_results.size() << std::endl;
 	
 	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
@@ -390,6 +393,8 @@ int main(int argc, char *argv[])
 		sphere.Buffer();
 	}
 	std::cout << "Size : " << spheresA.size() << " | " << spheresB.size() << std::endl;
+
+	float dt = 0.0f;
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
@@ -411,6 +416,31 @@ int main(int argc, char *argv[])
 		//curve2.DrawRod(g_camera);
 
 		//curveCollision.Draw(projView);
+		
+		AnimateEndoColon1(endo, colon, dt, 10);
+		leavesA.clear();
+		leavesB.clear();
+		r.linePoints.clear();
+		r.map.clear();
+		line.m_vertices.clear();
+		ConstructLeavesCatmullRom(endo, leavesA);
+		ConstructLeavesCatmullRom(colon, leavesB);
+		Node* rootA = BottomUpBVTree(leavesA);
+		Node* rootB = BottomUpBVTree(leavesB);
+		auto start = std::chrono::high_resolution_clock::now();
+		BVHCollision(rootA, rootB, r);
+		auto end = std::chrono::high_resolution_clock::now();
+		r.CalcCollisionPoints();
+		std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
+
+		//line.m_vertices =  r.linePoints;
+		
+		Line line2(1000, r.linePoints);
+		line2.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		line2.m_colorID = g_colorID;
+		line2.m_mvpID = g_mvpID;
+		line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+		std::cout << dt << std::endl;
 
 		colon.DrawSpline(g_camera);
 		colon.DrawRod(g_camera);
@@ -418,7 +448,8 @@ int main(int argc, char *argv[])
 		endo.DrawRod(g_camera);
 
 		//colonEndoCollision.Draw(projView);
-		line.Draw(g_camera);
+		//line.Draw(g_camera);
+		line2.Draw(g_camera);
 
 		//sphere.Draw(g_camera);
 
@@ -438,7 +469,8 @@ int main(int argc, char *argv[])
     {
       glfwPollEvents();
       // In microseconds
-      double duration = 1000000. * (igl::get_seconds() - tic);
+			dt = igl::get_seconds() - tic;
+      double duration = 1000000. * (dt);
       const double min_duration = 1000000. / 60.;
       if (duration < min_duration)
       {
@@ -449,4 +481,18 @@ int main(int argc, char *argv[])
   glfwDestroyWindow(window);
   glfwTerminate();
   return EXIT_SUCCESS;
+}
+
+void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed)
+{
+	// P 28
+	// 0.4 0.6 0.102696
+	static float time = 0.0f;
+	time += speed * dt;
+	static Eigen::Vector3f d = spline1.m_controlPoints[28].normalized() * 0.0001;
+	spline1.m_controlPoints[28] += d * std::sin(time); 
+	spline1.InterpolateSpline();
+	spline1.BufferSpline();
+	//std::cout << time << std::endl;
+	//std::cout << spline1.m_controlPoints[28][0] << " " << spline1.m_controlPoints[28][1] << " " << spline1.m_controlPoints[28][2] << std::endl; 
 }

@@ -29,10 +29,13 @@ public:
 	GLuint m_colorID;
 	GLuint m_lightID;
 
+	Line m_line;
+
 	Eigen::Affine3f m_model;
 	Eigen::Vector4f m_color;
 
-	std::vector<Eigen::Vector3f> m_splinePoints;
+	std::vector<Eigen::Vector3f>& m_splinePoints;
+
 	int m_nSegments;
 	float m_alpha;
 

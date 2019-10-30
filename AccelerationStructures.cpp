@@ -38,6 +38,7 @@ void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s)
 
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 {
+	linePoints.clear();
 	float d2 = subRadius * subRadius;
 	for (auto it=map.begin();it!=map.end();it++)
 	{
@@ -144,7 +145,11 @@ Node* BottomUpBVTree(std::vector<Node*>& leaves)
 	}
 	// At the end both "pointers" (li,ri) point at the same index
 	
-	return (*tmp1)[0];
+	Node* ret = (*tmp1)[0];
+	delete tmp1;
+	delete tmp2;
+
+	return ret;
 }
 
 //Node* BottomUpBVTree(std::vector<Node*>& leaves)

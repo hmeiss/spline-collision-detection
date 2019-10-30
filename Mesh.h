@@ -20,34 +20,44 @@ public:
 	Eigen::Vector4f m_color;
 
 	GLuint m_VAO;
+	GLuint m_VBO;
 	GLuint m_mvpID;
 	GLuint m_mvID;
 	GLuint m_normalID;
 	GLuint m_colorID;
 	GLuint m_lightID;
 
+	unsigned int m_vertexBufferSize;
+
 	Mesh();
 	void Buffer();
+	void CreateBuffer();
 	void Draw(Camera& camera);
 };
 
 class Line
 {
 public:
-	std::vector<Eigen::Vector3f> m_positions;
+	std::vector<Eigen::Vector3f> m_vertices;
 	int m_maxVertices;
 
-	GLuint m_VAO_Line;
+	GLuint m_VAO;
 	GLuint m_VBO;
 	GLuint m_mvpID;
 	GLuint m_colorID;
 
+	GLenum m_primitiveMode;
+
+	unsigned int m_vertexBufferSize;
+
 	Eigen::Affine3f m_model;
 	Eigen::Vector4f m_color;
 
-	Line(int maxVertices = 30, std::vector<Eigen::Vector3f> positions = {});
+	Line(int maxVertices = 30, std::vector<Eigen::Vector3f> vertices = {});
 
 	//void BufferLine();
+	void Buffer();
+	void CreateBuffer();
 	void Draw(Camera& camera);
 };
 
