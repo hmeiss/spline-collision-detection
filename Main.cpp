@@ -273,6 +273,8 @@ int main(int argc, char *argv[])
 	endo.InterpolateRod();
 	endo.BufferRod();
 
+	endo.m_controlPoints[28] = colon.m_controlPoints[28];
+
 	// COLLISION CHECK
 	BezierDistance curveCollision(curve2, curve1, 100);
 	curveCollision.m_colorID = g_colorID;
@@ -440,7 +442,7 @@ int main(int argc, char *argv[])
 		line2.m_colorID = g_colorID;
 		line2.m_mvpID = g_mvpID;
 		line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-		std::cout << dt << std::endl;
+		//std::cout << dt << std::endl;
 
 		colon.DrawSpline(g_camera);
 		colon.DrawRod(g_camera);
@@ -489,7 +491,7 @@ void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float
 	// 0.4 0.6 0.102696
 	static float time = 0.0f;
 	time += speed * dt;
-	static Eigen::Vector3f d = spline1.m_controlPoints[28].normalized() * 0.0001;
+	static Eigen::Vector3f d = spline1.m_controlPoints[28].normalized() * 0.0005;
 	spline1.m_controlPoints[28] += d * std::sin(time); 
 	spline1.InterpolateSpline();
 	spline1.BufferSpline();

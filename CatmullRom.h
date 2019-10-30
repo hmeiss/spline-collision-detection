@@ -49,6 +49,8 @@ public:
 	unsigned int AddUniqueElement(std::vector<Eigen::Vector3f>& vertices, 
 			std::vector<Eigen::Vector3f>& normals, 
 			Eigen::Vector3f& e);
+	unsigned int AddUniqueElement(std::vector<Vertex>& vertices,
+		Vertex& e);
 
 	void Evaluate(Eigen::Vector3f P0, Eigen::Vector3f P1, Eigen::Vector3f P2, Eigen::Vector3f P3);
 	static float GetT(float t, float alpha, Eigen::Vector3f p0, Eigen::Vector3f p1);

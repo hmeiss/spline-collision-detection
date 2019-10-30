@@ -260,6 +260,12 @@ void CatmullRom::InterpolateRod()
 	m_triangleVerticesRod.clear();
 	m_triangleNormalsRod.clear();
 	
+	std::vector<float> uv_x;
+	std::vector<float> uv_y;
+
+	float duv_x = 1 / circle.m_circlePoints.size();  
+	float duv_y = 1 / m_splinePoints.size();  
+
 	for (int i=1; i<m_splinePoints.size(); i++)
 	{
 		//Eigen::Vector3f t = (m_splinePoints[i] - m_splinePoints[i-1]).normalized();			
@@ -279,18 +285,36 @@ void CatmullRom::InterpolateRod()
 		basisLast.col(1) = t;
 		basisLast.col(2) = other;
 
+		float currentUV_Y = duv_y * i;
+		float lastUV_Y = duv_y * (i-1);
+
 		for (int j=1; j<circle.m_circlePoints.size(); j++)
 		{
-			// 4 Vertices
-			Eigen::Vector3f P1 = basisLast * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
-			Eigen::Vector3f P2 = basisCurrent * circle.m_circlePoints[j-1] + m_splinePoints[i];
-			Eigen::Vector3f P3 = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
-			Eigen::Vector3f P4 = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
+			float currentUV_X = duv_y * j;
+			float lastUV_X = duv_y * (j-1);
 
-			unsigned int index1 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P1);
-			unsigned int index2 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P2);
-			unsigned int index3 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P3);
-			unsigned int index4 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P4);
+			// 4 Vertices
+			Vertex V1,V2,V3,V4;
+
+			V1.position = basisLast * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
+			V2.position = basisCurrent * circle.m_circlePoints[j-1] + m_splinePoints[i];
+			V3.position = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
+			V4.position = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
+
+			//unsigned int index1 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P1);
+			//unsigned int index2 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P2);
+			//unsigned int index3 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P3);
+			//unsigned int index4 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P4);
+
+			V1.texCoord = Eigen::Vector2f(lastUV_X, lastUV_Y);
+			V2.texCoord = Eigen::Vector2f(lastUV_X, currentUV_Y);
+			V3.texCoord = Eigen::Vector2f(currentUV_X, lastUV_Y);
+			V4.texCoord = Eigen::Vector2f(currentUV_X, currentUV_Y);
+
+			unsigned int index1 = AddUniqueElement(m_triangleVerticesRod, V1);
+			unsigned int index2 = AddUniqueElement(m_triangleVerticesRod, V2);
+			unsigned int index3 = AddUniqueElement(m_triangleVerticesRod, V3);
+			unsigned int index4 = AddUniqueElement(m_triangleVerticesRod, V4);
 
 			// P2--P4
 			// | \ |
@@ -305,10 +329,10 @@ void CatmullRom::InterpolateRod()
 			m_triangleIndicesRod.push_back(index1);
 			m_triangleIndicesRod.push_back(index3);
 			// add normal to p3, p1, p2
-			Eigen::Vector3f normal = (P1-P2).cross(P3-P2);
-			m_triangleNormalsRod[index2] += normal;
-			m_triangleNormalsRod[index1] += normal;
-			m_triangleNormalsRod[index3] += normal;
+			Eigen::Vector3f normal = (V1.position-V2.position).cross(V3.position-V2.position);
+			m_triangleVerticesRod[index2].normal += normal;
+			m_triangleVerticesRod[index1].normal += normal;
+			m_triangleVerticesRod[index3].normal += normal;
 
 			//Eigen::Vector3f normal = (P1-P2).cross(P3-P2);
 			//Vertex v;
@@ -334,11 +358,12 @@ void CatmullRom::InterpolateRod()
 			m_triangleIndicesRod.push_back(index2);
 			m_triangleIndicesRod.push_back(index3);
 			// add normal to p3, p2, p4
-			normal = (P2-P4).cross(P3-P4);
-			m_triangleNormalsRod[index4] += normal;
-			m_triangleNormalsRod[index2] += normal;
-			m_triangleNormalsRod[index3] += normal;
+			normal = (V2.position-V4.position).cross(V3.position-V4.position);
+			m_triangleVerticesRod[index4].normal += normal;
+			m_triangleVerticesRod[index2].normal += normal;
+			m_triangleVerticesRod[index3].normal += normal;
 
+			
 
 			//if (m_triangleTexCoordsRod[index1][0] < 0)
 			//	m_triangleTexCoordsRod[index1] = Eigen::Vector2f(0.0, 0.0);
@@ -351,42 +376,43 @@ void CatmullRom::InterpolateRod()
 		}
 	}
 
-	//for (int i=0;i<m_triangleNormalsRod.size();i++)
-	//	m_triangleNormalsRod[i] = m_triangleNormalsRod[i].normalized();
-	//
-	for (int i=0;i<m_triangleIndicesRod.size();i+=6)
-	{
-		Vertex v;
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i]];
-		v.texCoord = Eigen::Vector2f(0.0, 1.0);
-		m_triangleVerticesRod.push_back(v);
+	for (int i=0;i<m_triangleNormalsRod.size();i++)
+		m_triangleNormalsRod[i] = m_triangleNormalsRod[i].normalized();
+	
+	
+	//for (int i=0;i<m_triangleIndicesRod.size();i+=6)
+	//{
+	//	Vertex v;
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i]];
+	//	v.texCoord = Eigen::Vector2f(0.0, 1.0);
+	//	m_triangleVerticesRod.push_back(v);
 
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+1]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+1]];
-		v.texCoord = Eigen::Vector2f(0.0, 0.0);
-		m_triangleVerticesRod.push_back(v);
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+1]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+1]];
+	//	v.texCoord = Eigen::Vector2f(0.0, 0.0);
+	//	m_triangleVerticesRod.push_back(v);
 
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+2]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+2]];
-		v.texCoord = Eigen::Vector2f(1.0, 0.0);
-		m_triangleVerticesRod.push_back(v);
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+2]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+2]];
+	//	v.texCoord = Eigen::Vector2f(1.0, 0.0);
+	//	m_triangleVerticesRod.push_back(v);
 
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+3]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+3]];
-		v.texCoord = Eigen::Vector2f(1.0, 1.0);
-		m_triangleVerticesRod.push_back(v);
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+3]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+3]];
+	//	v.texCoord = Eigen::Vector2f(1.0, 1.0);
+	//	m_triangleVerticesRod.push_back(v);
 
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+4]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+4]];
-		v.texCoord = Eigen::Vector2f(0.0, 1.0);
-		m_triangleVerticesRod.push_back(v);
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+4]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+4]];
+	//	v.texCoord = Eigen::Vector2f(0.0, 1.0);
+	//	m_triangleVerticesRod.push_back(v);
 
-		v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+5]];
-		v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+5]];
-		v.texCoord = Eigen::Vector2f(1.0, 0.0);
-		m_triangleVerticesRod.push_back(v);
-	}
+	//	v.position = m_trianglePositionsRod[m_triangleIndicesRod[i+5]];
+	//	v.normal = m_triangleNormalsRod[m_triangleIndicesRod[i+5]];
+	//	v.texCoord = Eigen::Vector2f(1.0, 0.0);
+	//	m_triangleVerticesRod.push_back(v);
+	//}
 
 
 	//for (Eigen::Vector3f v : m_triangleNormalsRod)
@@ -415,6 +441,26 @@ inline unsigned int CatmullRom::AddUniqueElement(std::vector<Eigen::Vector3f>& v
 		return std::distance(vertices.begin(), iterator);
 }
 
+inline unsigned int CatmullRom::AddUniqueElement(std::vector<Vertex>& vertices,
+		Vertex& e)
+{
+	auto comp = [&e](Vertex v)
+	{
+			return e.position.isApprox(v.position);
+			//return e.position.isApprox(v) && e.texCoord.isApprox(v);
+	};
+
+	auto iterator = find_if(vertices.begin(), vertices.end(), comp);
+	if (iterator == vertices.end())
+	{
+		e.normal = Eigen::Vector3f(0.0, 0.0, 0.0);
+		vertices.push_back(e);
+		return vertices.size() - 1;
+	}
+	else
+		return std::distance(vertices.begin(), iterator);
+}
+
 void CatmullRom::BufferRod()
 {
 	glGenVertexArrays(1, &m_VAO_Rod);
@@ -434,8 +480,8 @@ void CatmullRom::BufferRod()
 	//glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0);
 	//glBufferData(GL_ARRAY_BUFFER, 3 * sizeof(float) * m_triangleNormalsRod.size(), m_triangleNormalsRod[0].data(), GL_STATIC_DRAW);
 
-	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, VBO_Elem);
-	//glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_triangleIndicesRod.size(), m_triangleIndicesRod.data(), GL_STATIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, VBO_Elem);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_triangleIndicesRod.size(), m_triangleIndicesRod.data(), GL_STATIC_DRAW);
 	
 
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
@@ -474,7 +520,7 @@ void CatmullRom::DrawRod(Camera& camera)
 	glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO_Rod);
-	glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());
-	//glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
+	//glDrawArrays(GL_TRIANGLES, 0, m_triangleVerticesRod.size());
+	glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 }
