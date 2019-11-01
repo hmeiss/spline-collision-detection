@@ -75,6 +75,7 @@ void main()
 	//color = ObjectColor;
 	ambientColor = vec3(ObjectColor) * 0.5;
 	diffuseColor = vec3(ObjectColor);
+	//diffuseColor = vec3(ObjectColor) * vec3(noise(texCoord));
 
   vec3 normal = normalize(normalInterp);
   vec3 lightDir = normalize(LightPos - vertPos);
@@ -103,6 +104,6 @@ void main()
   color = vec4(ambientColor +
                       lambertian * diffuseColor +
                       specular * specColor, ObjectColor.a);
-	color = color * vec4(vec3(noise(texCoord * 10.0) * 0.1 + 0.85), ObjectColor.a);
+	color = color * vec4(vec3(noise(texCoord * 2000.0) * 0.1 + 0.7), ObjectColor.a);
 }
 

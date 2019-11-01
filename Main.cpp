@@ -266,7 +266,7 @@ int main(int argc, char *argv[])
 	//colon.m_radiusRod = 0.4;
 	endo.m_radiusRod = 0.01;
 	endo.m_alpha = 1.0;
-	endo.m_nSegments = 10;
+	endo.m_nSegments = 2;
 	endo.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 	endo.InterpolateSpline();
 	endo.BufferSpline();
@@ -419,7 +419,7 @@ int main(int argc, char *argv[])
 
 		//curveCollision.Draw(projView);
 		
-		AnimateEndoColon1(endo, colon, dt, 10);
+		AnimateEndoColon1(endo, colon, dt, 1000);
 		leavesA.clear();
 		leavesB.clear();
 		r.linePoints.clear();
@@ -471,8 +471,8 @@ int main(int argc, char *argv[])
     {
       glfwPollEvents();
       // In microseconds
-			dt = igl::get_seconds() - tic;
-      double duration = 1000000. * (dt);
+			dt = (igl::get_seconds() - tic) / 1000.0f;
+      double duration = 1000. * (dt);
       const double min_duration = 1000000. / 60.;
       if (duration < min_duration)
       {
@@ -491,10 +491,12 @@ void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float
 	// 0.4 0.6 0.102696
 	static float time = 0.0f;
 	time += speed * dt;
-	static Eigen::Vector3f d = spline1.m_controlPoints[28].normalized() * 0.0005;
+	static Eigen::Vector3f d = spline1.m_model * spline1.m_controlPoints[28] * 0.001;
 	spline1.m_controlPoints[28] += d * std::sin(time); 
 	spline1.InterpolateSpline();
 	spline1.BufferSpline();
+	spline1.InterpolateRod();
+	spline1.BufferRod();
 	//std::cout << time << std::endl;
 	//std::cout << spline1.m_controlPoints[28][0] << " " << spline1.m_controlPoints[28][1] << " " << spline1.m_controlPoints[28][2] << std::endl; 
 }

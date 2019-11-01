@@ -23,11 +23,14 @@ public:
 
 	GLuint m_VAO_Line;
 	GLuint m_VAO_Rod;
+	GLuint m_VBO_Rod[2];
 	GLuint m_mvpID;
 	GLuint m_mvID;
 	GLuint m_normalID;
 	GLuint m_colorID;
 	GLuint m_lightID;
+
+	unsigned int m_vertexBufferSize;
 
 	Line m_line;
 
@@ -65,6 +68,7 @@ public:
 
 	void InterpolateRod();
 	void BufferRod();
+	void CreateBufferRod();
 	void DrawRod(Camera& camera);
 };
 
