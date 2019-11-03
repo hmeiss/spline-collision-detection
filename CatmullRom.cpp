@@ -30,23 +30,71 @@ void CatmullRom::InterpolateSpline()
 
 void CatmullRom::Evaluate(Eigen::Vector3f p0, Eigen::Vector3f p1, Eigen::Vector3f p2, Eigen::Vector3f p3)
 {
+	//float t0 = 0.0f;
+	//float t1 = GetT(t0, m_alpha, p0, p1);
+	//float t2 = GetT(t1, m_alpha, p1, p2);
+	//float t3 = GetT(t2, m_alpha, p2, p3);
+
+	//float delta = (t2-t1) / float(m_nSegments);
+
+	//for (float t=t1; t<t2; t+=delta)
+	//{
+	//	Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
+	//	Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
+	//	Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
+
+	//	Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
+	//	Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
+
+	//	Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+
+	//	m_splinePoints.push_back(C);
+	//}
 	float t0 = 0.0f;
 	float t1 = GetT(t0, m_alpha, p0, p1);
 	float t2 = GetT(t1, m_alpha, p1, p2);
 	float t3 = GetT(t2, m_alpha, p2, p3);
 
-	float delta = (t2-t1) / float(m_nSegments);
+	//Eigen::Vector4f t_vec{t0,t1,t2,t3};
 
-	for (float t=t1; t<t2; t+=delta)
+	static float te = 0.5f;
+	static Eigen::Matrix4f M = (Eigen::Matrix4f() << 0.f, 1.f, 0.f, 0.f, 
+																								-te, 0.f, te, 0.f,
+																								2.f*te, te-3.f, 3.f-2.f*te, -te,
+																							 	-te, 2.f-te, te-2.f, te).finished();
+
+	Eigen::Matrix<float,4,3> P;
+	P.row(0) = p0;
+	P.row(1) = p1;
+	P.row(2) = p2;
+	P.row(3) = p3;
+
+	Eigen::Matrix<float,4,3> PM = M * P;
+	
+	//float delta = (t2-t1) / float(m_nSegments);
+	float delta = 1.0f / float(m_nSegments);
+
+	//splinePoints.reserve(nSegments);
+	//Eigen::Vector3f* points = new Eigen::Vector3f[nSegments];
+	//int i = 0;
+	for (float t=0; t<1; t+=delta)
 	{
-		Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
-		Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
-		Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
+		//Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
+		//Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
+		//Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
 
-		Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
-		Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
+		//Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
+		//Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
 
-		Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+		//Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+		//points[i] = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+		//
+		//Eigen::Transpose<Eigen::Vector3f> C = t.transpose() * P;
+		//Eigen::Matrix<float,1,3> C = t_vec * P;
+		float t_2 = t * t;
+		float t_3 = t_2 * t;
+		Eigen::Matrix<float,1,4> t_vec{1,t,t_2,t_3};
+		Eigen::Vector3f C = t_vec * PM;
 
 		m_splinePoints.push_back(C);
 	}
@@ -61,27 +109,77 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 	Eigen::Vector3f& p2 = controlPoints[2];
 	Eigen::Vector3f& p3 = controlPoints[3];
 
+	//float t0 = 0.0f;
+	//float t1 = GetT(t0, alpha, p0, p1);
+	//float t2 = GetT(t1, alpha, p1, p2);
+	//float t3 = GetT(t2, alpha, p2, p3);
+
+	//float delta = (t2-t1) / float(nSegments);
+
+	////splinePoints.reserve(nSegments);
+	////Eigen::Vector3f* points = new Eigen::Vector3f[nSegments];
+	////int i = 0;
+	//for (float t=t1; t<t2; t+=delta)
+	//{
+	//	Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
+	//	Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
+	//	Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
+
+	//	Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
+	//	Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
+
+	//	Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+	//	//points[i] = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+
+	//	splinePoints.push_back(C);
+	//}
+	
 	float t0 = 0.0f;
 	float t1 = GetT(t0, alpha, p0, p1);
 	float t2 = GetT(t1, alpha, p1, p2);
 	float t3 = GetT(t2, alpha, p2, p3);
 
-	float delta = (t2-t1) / float(nSegments);
+	//Eigen::Vector4f t_vec{t0,t1,t2,t3};
+
+	static float te = 0.5f;
+	static Eigen::Matrix4f M = (Eigen::Matrix4f() << 0.f, 1.f, 0.f, 0.f, 
+																								-te, 0.f, te, 0.f,
+																								2.f*te, te-3.f, 3.f-2.f*te, -te,
+																							 	-te, 2.f-te, te-2.f, te).finished();
+
+	Eigen::Matrix<float,4,3> P;
+	P.row(0) = p0;
+	P.row(1) = p1;
+	P.row(2) = p2;
+	P.row(3) = p3;
+
+	Eigen::Matrix<float,4,3> PM = M * P;
+	
+	//float delta = (t2-t1) / float(nSegments);
+	float delta = 1.0f / float(nSegments);
 
 	//splinePoints.reserve(nSegments);
 	//Eigen::Vector3f* points = new Eigen::Vector3f[nSegments];
 	//int i = 0;
-	for (float t=t1; t<t2; t+=delta)
+	//for (float t=t1; t<t2; t+=delta)
+	for (float t=0; t<1; t+=delta)
 	{
-		Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
-		Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
-		Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
+		//Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
+		//Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
+		//Eigen::Vector3f A3 = (t3-t)/(t3-t2)*p2 + (t-t2)/(t3-t2)*p3;
 
-		Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
-		Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
+		//Eigen::Vector3f B1 = (t2-t)/(t2-t0)*A1 + (t-t0)/(t2-t0)*A2;
+		//Eigen::Vector3f B2 = (t3-t)/(t3-t1)*A2 + (t-t1)/(t3-t1)*A3;
 
-		Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+		//Eigen::Vector3f C = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
 		//points[i] = (t2-t)/(t2-t1)*B1 + (t-t1)/(t2-t1)*B2;
+		//
+		//Eigen::Transpose<Eigen::Vector3f> C = t.transpose() * P;
+		//Eigen::Matrix<float,1,3> C = t_vec * P;
+		float t_2 = t * t;
+		float t_3 = t_2 * t;
+		Eigen::Matrix<float,1,4> t_vec{1,t,t_2,t_3};
+		Eigen::Vector3f C = t_vec * PM;
 
 		splinePoints.push_back(C);
 	}
@@ -269,24 +367,56 @@ void CatmullRom::InterpolateRod()
 
 	//std::cout << "duv_x: " << duv_x << " | duv_y: " << duv_y << std::endl;
 
+	Eigen::Vector3f t0 = (gradient[0]).normalized();	
+	Eigen::Vector3f V0 = (t0.cross(Eigen::Vector3f(0, 1, 0))).normalized();
 	for (int i=1; i<m_splinePoints.size(); i++)
 	{
-		//Eigen::Vector3f t = (m_splinePoints[i] - m_splinePoints[i-1]).normalized();			
-		Eigen::Vector3f t = (gradient[i]).normalized();	
-		Eigen::Vector3f bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
-		Eigen::Vector3f other = (t.cross(bi)).normalized();
-		Eigen::Matrix3f basisCurrent;
-		basisCurrent.col(0) = bi;
-		basisCurrent.col(1) = t;
-		basisCurrent.col(2) = other;
+		//Eigen::Vector3f t = (gradient[i]).normalized();	
+		//Eigen::Vector3f bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+		//Eigen::Vector3f other = (t.cross(bi)).normalized();
+		//Eigen::Matrix3f basisCurrent;
+		//basisCurrent.col(0) = bi;
+		//basisCurrent.col(1) = t;
+		//basisCurrent.col(2) = other;
 
-		t = (gradient[i-1]).normalized();			
-		bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
-		other = (t.cross(bi)).normalized();
+		//t = (gradient[i-1]).normalized();			
+		//bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+		//other = (t.cross(bi)).normalized();
+		//Eigen::Matrix3f basisLast;
+		//basisLast.col(0) = bi;
+		//basisLast.col(1) = t;
+		//basisLast.col(2) = other;
+
+		Eigen::Vector3f V1;
+		t0 = (gradient[i-1]).normalized();			
+		Eigen::Vector3f t1 = (gradient[i]).normalized();			
+		Eigen::Vector3f B = t0.cross(t1);
+		// Calc new 
+		if (B.squaredNorm() == 0)
+		{
+			V1 = V0;	
+		}
+		else
+		{
+			B.normalize();
+			float phi = std::acos(t0.dot(t1));	
+			V1 = Eigen::AngleAxisf(phi, B) * V0;
+		}
+		// Set old
 		Eigen::Matrix3f basisLast;
-		basisLast.col(0) = bi;
-		basisLast.col(1) = t;
-		basisLast.col(2) = other;
+		Eigen::Vector3f other = V0.cross(t0);
+		basisLast.col(0) = V0.normalized();
+		basisLast.col(1) = t0;
+		basisLast.col(2) = other.normalized();
+
+		// Set new
+		other = V1.cross(t1);
+		Eigen::Matrix3f basisCurrent;
+		basisCurrent.col(0) = V1.normalized();
+		basisCurrent.col(1) = t1;
+		basisCurrent.col(2) = other.normalized();
+
+		V0 = V1;
 
 		float currentUV_Y = duv_y * i;
 		float lastUV_Y = duv_y * (i-1);

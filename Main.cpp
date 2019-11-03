@@ -177,7 +177,7 @@ int main(int argc, char *argv[])
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(45.0f);
 
-	//glEnable(GL_CULL_FACE);
+	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
 	//glEnable(GL_BLEND);
 	//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -425,23 +425,24 @@ int main(int argc, char *argv[])
 		r.linePoints.clear();
 		r.map.clear();
 		line.m_vertices.clear();
+		auto start = std::chrono::high_resolution_clock::now();
 		ConstructLeavesCatmullRom(endo, leavesA);
 		ConstructLeavesCatmullRom(colon, leavesB);
 		Node* rootA = BottomUpBVTree(leavesA);
 		Node* rootB = BottomUpBVTree(leavesB);
-		auto start = std::chrono::high_resolution_clock::now();
 		BVHCollision(rootA, rootB, r);
-		auto end = std::chrono::high_resolution_clock::now();
 		r.CalcCollisionPoints();
+		auto end = std::chrono::high_resolution_clock::now();
 		std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
 
-		//line.m_vertices =  r.linePoints;
+		line.m_vertices = r.linePoints;
+		line.Buffer();
 		
-		Line line2(1000, r.linePoints);
-		line2.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-		line2.m_colorID = g_colorID;
-		line2.m_mvpID = g_mvpID;
-		line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+		//Line line2(1000, r.linePoints);
+		//line2.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//line2.m_colorID = g_colorID;
+		//line2.m_mvpID = g_mvpID;
+		//line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 		//std::cout << dt << std::endl;
 
 		colon.DrawSpline(g_camera);
@@ -450,8 +451,8 @@ int main(int argc, char *argv[])
 		endo.DrawRod(g_camera);
 
 		//colonEndoCollision.Draw(projView);
-		//line.Draw(g_camera);
-		line2.Draw(g_camera);
+		line.Draw(g_camera);
+		//line2.Draw(g_camera);
 
 		//sphere.Draw(g_camera);
 
