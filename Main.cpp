@@ -27,6 +27,7 @@
 #include "AccelerationStructures.h"
 #include "Mesh.h"
 
+#include <unsupported/Eigen/NonLinearOptimization>
 //test
 // width, height, shader id, vertex array object
 int w = 800, h = 600;
@@ -105,6 +106,71 @@ float fprime(float x)
 	return 3*x*x - 2*x;
 }
 
+
+using namespace Eigen;
+
+// Generic functor
+template<typename _Scalar, int NX=Dynamic, int NY=Dynamic>
+struct Functor
+{
+  typedef _Scalar Scalar;
+  enum {
+    InputsAtCompileTime = NX,
+    ValuesAtCompileTime = NY
+  };
+  typedef Matrix<Scalar,InputsAtCompileTime,1> InputType;
+  typedef Matrix<Scalar,ValuesAtCompileTime,1> ValueType;
+  typedef Matrix<Scalar,ValuesAtCompileTime,InputsAtCompileTime> JacobianType;
+
+  const int m_inputs, m_values;
+
+  Functor() : m_inputs(InputsAtCompileTime), m_values(ValuesAtCompileTime) {}
+  Functor(int inputs, int values) : m_inputs(inputs), m_values(values) {}
+
+  int inputs() const { return m_inputs; }
+  int values() const { return m_values; }
+
+  // you should define that in the subclass :
+	//  void operator() (const InputType& x, ValueType* v, JacobianType* _j=0) const;
+};
+
+struct eq1_functor : Functor<double>
+{
+	eq1_functor(void): Functor<double>(1,1) {}
+	int operator()(const VectorXd &x, VectorXd &fvec) const
+	{
+		//double tmp1, tmp2, tmp3;
+		//static const double y[15] = {1.4e-1, 1.8e-1, 2.2e-1, 2.5e-1, 2.9e-1, 3.2e-1, 3.5e-1,
+		//    3.9e-1, 3.7e-1, 5.8e-1, 7.3e-1, 9.6e-1, 1.34, 2.1, 4.39};
+
+		fvec[0] = x[0]*x[0]*x[0] - x[0]*x[0] + 2; 
+		return 0;
+	}
+
+	int df(const VectorXd &x, MatrixXd &fjac) const
+	{
+		fjac(0) = 3*x[0]*x[0] - 2*x[0];
+		return 0;
+	}	
+
+	//int df(const VectorXd &x, MatrixXd &fjac) const
+	//{
+	//	double tmp1, tmp2, tmp3, tmp4;
+	//	for (int i = 0; i < values(); i++)
+	//	{
+	//		tmp1 = i+1;
+	//		tmp2 = 16 - i - 1;
+	//		tmp3 = (i>=8)? tmp2 : tmp1;
+	//		tmp4 = (x[1]*tmp2 + x[2]*tmp3); tmp4 = tmp4*tmp4;
+	//		fjac(i,0) = -1;
+	//		fjac(i,1) = tmp1*tmp2/tmp4;
+	//		fjac(i,2) = tmp1*tmp3/tmp4;
+	//	}
+	//	return 0;
+	//}
+};
+
+
 void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed);
 
 int main(int argc, char *argv[])
@@ -113,6 +179,27 @@ int main(int argc, char *argv[])
 
 	//NewtonSolver<float> eq(f,fprime, 0.001);
 	//std::cout << "Solved root x=" << eq.Solve(20.0) << std::endl;
+
+	//Eigen::VectorXd x(1);
+	//x.setConstant(20);
+	//eq1_functor eq1;
+	//Eigen::NumericalDiff<eq1_functor> numDiff(eq1);
+  //Eigen::LevenbergMarquardt<Eigen::NumericalDiff<eq1_functor>> lm(numDiff);
+  //int info = lm.minimize(x);
+  //Eigen::HybridNonLinearSolver<eq1_functor> lm(eq1);
+  //lm.parameters.maxfev = 10000;
+  //lm.parameters.xtol = 1.0e-10;
+  //int info = lm.solveNumericalDiff(x);
+  //int info = lm.solve(x);
+	//std::cout << "Info: " << info << std::endl;
+	//for (int i=0;i<info;i++)
+	//{
+	//	std::cout << "x: " << x[i] << std::endl;
+	//	std::cout << "y: " << lm.fvec[i] << std::endl;
+	//}
+
+	//std::exit(0);
+	
 
   if (!glfwInit())
   {
