@@ -96,6 +96,279 @@ void processInput(GLFWwindow* window)
 		g_camera.Move(RIGHT);
 }
 
+struct Example1
+{
+	Bezier curve1 {Eigen::Vector3f(0,0,0),
+				Eigen::Vector3f(0,1,0),
+				Eigen::Vector3f(1,1,0),
+				Eigen::Vector3f(1,0,0)};
+
+	Bezier curve2 {Eigen::Vector3f(0,0,0.1),
+				Eigen::Vector3f(0,0.8,-0.45),
+				Eigen::Vector3f(1,0.8,-0.45),
+				Eigen::Vector3f(1,0,0.1)};
+
+	BezierDistance* curveCollision;
+
+	Example1 ()
+	{
+		// TEST CURVES (BEZIER)
+		//Bezier curve1(Eigen::Vector3f(0,0,0),
+		//		Eigen::Vector3f(0,1,0),
+		//		Eigen::Vector3f(1,1,0),
+		//		Eigen::Vector3f(1,0,0));
+		curve1.m_colorID = g_colorID;
+		curve1.m_mvpID = g_mvpID;
+		curve1.m_mvID = g_mvID;
+		curve1.m_normalID = g_normalID;
+		curve1.m_lightID = g_lightID;
+		curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
+		curve1.m_radiusRod = 0.2;
+		curve1.m_nSegments = 30;
+
+		curve1.InterpolateSpline();
+		curve1.BufferSpline();
+		curve1.InterpolateRod();
+		curve1.BufferRod();
+
+		//Bezier curve2(Eigen::Vector3f(0,0,0.1),
+		//		Eigen::Vector3f(0,0.8,-0.45),
+		//		Eigen::Vector3f(1,0.8,-0.45),
+		//		Eigen::Vector3f(1,0,0.1));
+		curve2.m_colorID = g_colorID;
+		curve2.m_mvpID = g_mvpID;
+		curve2.m_mvID = g_mvID;
+		curve2.m_normalID = g_normalID;
+		curve2.m_lightID = g_lightID;
+		curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
+		curve2.m_radiusRod = 0.05;
+		curve2.m_nSegments = 30;
+
+		curve2.InterpolateSpline();
+		curve2.BufferSpline();
+		curve2.InterpolateRod();
+		curve2.BufferRod();
+
+		// COLLISION CHECK
+		BezierDistance* curveCollision = new BezierDistance(curve2, curve1, 100);
+		curveCollision->m_colorID = g_colorID;
+		curveCollision->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+	}
+	~Example1()
+	{
+		delete curveCollision;
+	}
+};
+
+struct Example2
+{
+	CatmullRom* colon;
+	CatmullRom* endo;
+	// BHV
+	std::vector<Node*> leavesA;
+	std::vector<Node*> leavesB;
+	std::vector<Mesh> leavesMeshA;
+	std::vector<Mesh> leavesMeshB;
+	CollisionResult r;
+	Line* line;
+	std::vector<Mesh> spheresA;
+	std::vector<Mesh> spheresB;
+
+	Example2 ()
+	{
+		// COLON + ENDO (CATMULLROM)
+		std::vector<Eigen::Vector3f> controlPointsColon;
+		LoadControlPoints("splineGLM-lib/spline3Update.txt", controlPointsColon);
+		AddFirstAndLastControlPoint(controlPointsColon);
+		colon = new CatmullRom(controlPointsColon);
+		colon->m_colorID = g_colorID;
+		colon->m_mvpID = g_mvpID;
+		colon->m_mvID = g_mvID;
+		colon->m_normalID = g_normalID;
+		colon->m_lightID = g_lightID;
+		colon->m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
+		colon->m_radiusRod = 0.05;
+		colon->m_alpha = 1.0;
+		colon->m_nSegments = 10;
+		colon->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		colon->InterpolateSpline();
+		colon->BufferSpline();
+		colon->InterpolateRod();
+		colon->BufferRod();
+
+		std::vector<Eigen::Vector3f> controlPointsEndo;
+		LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", controlPointsEndo);
+		AddFirstAndLastControlPoint(controlPointsEndo);
+		endo = new CatmullRom(controlPointsEndo);
+		endo->m_colorID = g_colorID;
+		endo->m_mvpID = g_mvpID;
+		endo->m_mvID = g_mvID;
+		endo->m_normalID = g_normalID;
+		endo->m_lightID = g_lightID;
+		endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
+		endo->m_radiusRod = 0.01;
+		endo->m_alpha = 1.0;
+		endo->m_nSegments = 2;
+		endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		endo->InterpolateSpline();
+		endo->BufferSpline();
+		endo->InterpolateRod();
+		endo->BufferRod();
+
+		endo->m_controlPoints[28] = colon->m_controlPoints[28];
+
+		//CatmullRomDistance colonEndoCollision(endo, colon, controlPointsColon.size() * controlPointsEndo.size() * 30);
+		//colonEndoCollision.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//colonEndoCollision.m_mvpID = g_mvpID;
+		//colonEndoCollision.m_colorID = g_colorID;
+		//colonEndoCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+		r.subRadius = endo->m_radiusRod - colon->m_radiusRod;
+		auto start = std::chrono::high_resolution_clock::now();
+		//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
+		//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
+		//colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
+		//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
+
+		ConstructLeavesCatmullRom(*endo, leavesA);
+		ConstructLeavesCatmullRom(*colon, leavesB);
+
+		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
+		//GenerateSphereFromLeaves(leavesB, leavesMeshB);
+
+		Node* rootA = BottomUpBVTree(leavesA);
+		Node* rootB = BottomUpBVTree(leavesB);
+		BVHCollision(rootA, rootB, r);
+		r.CalcCollisionPoints();
+		auto end = std::chrono::high_resolution_clock::now();
+		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+
+		std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+
+		line = new Line(1000, r.linePoints);
+		line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		line->m_colorID = g_colorID;
+		line->m_mvpID = g_mvpID;
+		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+		//GenerateSphereFromTree(rootA, spheresA);
+		//GenerateSphereFromTree(rootB, spheresB);
+
+		for (Mesh& sphere : spheresA)
+		{
+			sphere.m_colorID = g_colorID;
+			sphere.m_mvpID = g_mvpID;
+			sphere.m_mvID = g_mvID;
+			sphere.m_normalID = g_normalID;
+			sphere.m_lightID = g_lightID;
+
+			sphere.m_color = Eigen::Vector4f(1,0,0,1);
+			sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+			sphere.Buffer();
+		}
+		for (Mesh& sphere : spheresB)
+		{
+			sphere.m_colorID = g_colorID;
+			sphere.m_mvpID = g_mvpID;
+			sphere.m_mvID = g_mvID;
+			sphere.m_normalID = g_normalID;
+			sphere.m_lightID = g_lightID;
+
+			sphere.m_color = Eigen::Vector4f(0,0,1,1);
+			sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+			sphere.Buffer();
+		}
+		//for (Mesh& sphere : leavesMeshA)
+		//{
+		//	sphere.m_colorID = g_colorID;
+		//	sphere.m_mvpID = g_mvpID;
+		//	sphere.m_mvID = g_mvID;
+		//	sphere.m_normalID = g_normalID;
+		//	sphere.m_lightID = g_lightID;
+
+		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		//	sphere.Buffer();
+		//}
+		//for (Mesh& sphere : leavesMeshB)
+		//{
+		//	sphere.m_colorID = g_colorID;
+		//	sphere.m_mvpID = g_mvpID;
+		//	sphere.m_mvID = g_mvID;
+		//	sphere.m_normalID = g_normalID;
+		//	sphere.m_lightID = g_lightID;
+
+		//	sphere.m_color = Eigen::Vector4f(0,0,1,1);
+		//	sphere.Buffer();
+		//}
+
+	}
+
+	void Draw(float dt)
+	{
+		AnimateEndoColon1(*endo, *colon, dt, 1000);
+		leavesA.clear();
+		leavesB.clear();
+		r.linePoints.clear();
+		r.map.clear();
+		line->m_vertices.clear();
+		auto start = std::chrono::high_resolution_clock::now();
+		ConstructLeavesCatmullRom(*endo, leavesA);
+		ConstructLeavesCatmullRom(*colon, leavesB);
+		Node* rootA = BottomUpBVTree(leavesA);
+		Node* rootB = BottomUpBVTree(leavesB);
+		BVHCollision(rootA, rootB, r);
+		r.CalcCollisionPoints();
+		auto end = std::chrono::high_resolution_clock::now();
+		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+
+		line->m_vertices = r.linePoints;
+		line->Buffer();
+		
+		//Line line2(1000, r.linePoints);
+		//line2.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//line2.m_colorID = g_colorID;
+		//line2.m_mvpID = g_mvpID;
+		//line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+		//std::cout << dt << std::endl;
+
+		colon->DrawSpline(g_camera);
+		colon->DrawRod(g_camera);
+		endo->DrawSpline(g_camera);
+		endo->DrawRod(g_camera);
+
+		//colonEndoCollision.Draw(projView);
+		line->Draw(g_camera);
+		//line2.Draw(g_camera);
+
+		//sphere.Draw(g_camera);
+
+		for (Mesh& m : spheresA)
+			m.Draw(g_camera);	
+		//for (Mesh& m : spheresB)
+		//	m.Draw(g_camera);	
+		//for (Mesh& m : leavesMeshA)
+		//	m.Draw(g_camera);	
+		//for (Mesh& m : leavesMeshB)
+		//	m.Draw(g_camera);	
+	}
+
+	void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed)
+	{
+		// P 28
+		// 0.4 0.6 0.102696
+		static float time = 0.0f;
+		time += speed * dt;
+		static Eigen::Vector3f d = spline1.m_model * spline1.m_controlPoints[28] * 0.001;
+		spline1.m_controlPoints[28] += d * std::sin(time); 
+		spline1.InterpolateSpline();
+		spline1.BufferSpline();
+		spline1.InterpolateRod();
+		spline1.BufferRod();
+		//std::cout << time << std::endl;
+		//std::cout << spline1.m_controlPoints[28][0] << " " << spline1.m_controlPoints[28][1] << " " << spline1.m_controlPoints[28][2] << std::endl; 
+	}
+};
+
 float f(float x)
 {
 	 return x*x*x - x*x + 2;
@@ -171,7 +444,6 @@ struct eq1_functor : Functor<double>
 };
 
 
-void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed);
 
 int main(int argc, char *argv[])
 {
@@ -281,207 +553,7 @@ int main(int argc, char *argv[])
 	g_colorID = g_shaderManager.GetUniformLocation("ObjectColor");
 	g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
-
-	// TEST CURVES (BEZIER)
-	Bezier curve1(Eigen::Vector3f(0,0,0),
-			Eigen::Vector3f(0,1,0),
-			Eigen::Vector3f(1,1,0),
-			Eigen::Vector3f(1,0,0));
-	curve1.m_colorID = g_colorID;
-	curve1.m_mvpID = g_mvpID;
-	curve1.m_mvID = g_mvID;
-	curve1.m_normalID = g_normalID;
-	curve1.m_lightID = g_lightID;
-	curve1.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
-	curve1.m_radiusRod = 0.2;
-	curve1.m_nSegments = 30;
-
-	curve1.InterpolateSpline();
-	curve1.BufferSpline();
-	curve1.InterpolateRod();
-	curve1.BufferRod();
-
-	Bezier curve2(Eigen::Vector3f(0,0,0.1),
-			Eigen::Vector3f(0,0.8,-0.45),
-			Eigen::Vector3f(1,0.8,-0.45),
-			Eigen::Vector3f(1,0,0.1));
-	curve2.m_colorID = g_colorID;
-	curve2.m_mvpID = g_mvpID;
-	curve2.m_mvID = g_mvID;
-	curve2.m_normalID = g_normalID;
-	curve2.m_lightID = g_lightID;
-	curve2.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
-	curve2.m_radiusRod = 0.05;
-	curve2.m_nSegments = 30;
-
-	curve2.InterpolateSpline();
-	curve2.BufferSpline();
-	curve2.InterpolateRod();
-	curve2.BufferRod();
-
-	// COLON + ENDO (CATMULLROM)
-	std::vector<Eigen::Vector3f> controlPointsColon;
-	LoadControlPoints("splineGLM-lib/spline3Update.txt", controlPointsColon);
-	AddFirstAndLastControlPoint(controlPointsColon);
-	CatmullRom colon(controlPointsColon);
-	colon.m_colorID = g_colorID;
-	colon.m_mvpID = g_mvpID;
-	colon.m_mvID = g_mvID;
-	colon.m_normalID = g_normalID;
-	colon.m_lightID = g_lightID;
-	colon.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
-	//colon.m_radiusRod = 0.4;
-	colon.m_radiusRod = 0.05;
-	colon.m_alpha = 1.0;
-	colon.m_nSegments = 10;
-	colon.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-	colon.InterpolateSpline();
-	colon.BufferSpline();
-	colon.InterpolateRod();
-	colon.BufferRod();
-
-	std::vector<Eigen::Vector3f> controlPointsEndo;
-	LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", controlPointsEndo);
-	AddFirstAndLastControlPoint(controlPointsEndo);
-	CatmullRom endo(controlPointsEndo);
-	endo.m_colorID = g_colorID;
-	endo.m_mvpID = g_mvpID;
-	endo.m_mvID = g_mvID;
-	endo.m_normalID = g_normalID;
-	endo.m_lightID = g_lightID;
-	endo.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
-	//colon.m_radiusRod = 0.4;
-	endo.m_radiusRod = 0.01;
-	endo.m_alpha = 1.0;
-	endo.m_nSegments = 2;
-	endo.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-	endo.InterpolateSpline();
-	endo.BufferSpline();
-	endo.InterpolateRod();
-	endo.BufferRod();
-
-	endo.m_controlPoints[28] = colon.m_controlPoints[28];
-
-	// COLLISION CHECK
-	BezierDistance curveCollision(curve2, curve1, 100);
-	curveCollision.m_colorID = g_colorID;
-	curveCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-
-	CatmullRomDistance colonEndoCollision(endo, colon, controlPointsColon.size() * controlPointsEndo.size() * 30);
-	colonEndoCollision.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-	colonEndoCollision.m_mvpID = g_mvpID;
-	colonEndoCollision.m_colorID = g_colorID;
-	colonEndoCollision.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-
-
-	// BHV
-	std::vector<Node*> leavesA;
-	std::vector<Node*> leavesB;
-	std::vector<Mesh> leavesMeshA;
-	std::vector<Mesh> leavesMeshB;
-
-
-	CollisionResult r;
-	r.subRadius = endo.m_radiusRod - colon.m_radiusRod;
-	auto start = std::chrono::high_resolution_clock::now();
-	//curveCollision.DistSampleCPU(50, curve2.m_radiusRod - curve1.m_radiusRod); 
-	//curveCollision.DistAdaptiveSampleCPU(10, 101, curve2.m_radiusRod - curve1.m_radiusRod); 
-	//colonEndoCollision.DistSampleCPU(10, endo.m_radiusRod - colon.m_radiusRod); 
-	//colonEndoCollision.DistAdaptiveSampleCPU(2, 5, endo.m_radiusRod - colon.m_radiusRod);
-	
-	ConstructLeavesCatmullRom(endo, leavesA);
-	ConstructLeavesCatmullRom(colon, leavesB);
-
-	//GenerateSphereFromLeaves(leavesA, leavesMeshA);
-	//GenerateSphereFromLeaves(leavesB, leavesMeshB);
-
-	//std::cout << "Points: " << leavesMeshA.size() << std::endl;
-	//std::cout << "Points: " << leavesA.size() << std::endl;
-	Node* rootA = BottomUpBVTree(leavesA);
-	Node* rootB = BottomUpBVTree(leavesB);
-	BVHCollision(rootA, rootB, r);
-	r.CalcCollisionPoints();
-	auto end = std::chrono::high_resolution_clock::now();
-	std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
-	//curveCollision.GenerateLines();
-	
-	//curveCollision.GenerateLinesFromSurface();
-	//colonEndoCollision.GenerateLinesFromSurface();
-
-	//std::cout << curveCollision.m_results.size() << std::endl;
-	
-	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
-
-	Line line(1000, r.linePoints);
-	line.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-	line.m_colorID = g_colorID;
-	line.m_mvpID = g_mvpID;
-	line.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-	//for (Eigen::Vector3f v : r.linePoints)
-	//	std::cout << v[0] << " | " << v[1] << " | " << v[2] << std::endl;
-	
-	//Mesh sphere;
-	//GenerateSphereMesh(sphere, 0.1, 20, 20);
-	//sphere.Buffer();
-	//sphere.m_colorID = g_colorID;
-	//sphere.m_mvpID = g_mvpID;
-	//sphere.m_mvID = g_mvID;
-	//sphere.m_normalID = g_normalID;
-	//sphere.m_lightID = g_lightID;
-
-	std::vector<Mesh> spheresA;
-	std::vector<Mesh> spheresB;
-	//GenerateSphereFromTree(rootA, spheresA);
-	//GenerateSphereFromTree(rootB, spheresB);
-
-	for (Mesh& sphere : spheresA)
-	{
-		sphere.m_colorID = g_colorID;
-		sphere.m_mvpID = g_mvpID;
-		sphere.m_mvID = g_mvID;
-		sphere.m_normalID = g_normalID;
-		sphere.m_lightID = g_lightID;
-
-		sphere.m_color = Eigen::Vector4f(1,0,0,1);
-		sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
-		sphere.Buffer();
-	}
-	for (Mesh& sphere : spheresB)
-	{
-		sphere.m_colorID = g_colorID;
-		sphere.m_mvpID = g_mvpID;
-		sphere.m_mvID = g_mvID;
-		sphere.m_normalID = g_normalID;
-		sphere.m_lightID = g_lightID;
-
-		sphere.m_color = Eigen::Vector4f(0,0,1,1);
-		//sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-		sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
-		sphere.Buffer();
-	}
-	for (Mesh& sphere : leavesMeshA)
-	{
-		sphere.m_colorID = g_colorID;
-		sphere.m_mvpID = g_mvpID;
-		sphere.m_mvID = g_mvID;
-		sphere.m_normalID = g_normalID;
-		sphere.m_lightID = g_lightID;
-
-		sphere.m_color = Eigen::Vector4f(1,0,0,1);
-		sphere.Buffer();
-	}
-	for (Mesh& sphere : leavesMeshB)
-	{
-		sphere.m_colorID = g_colorID;
-		sphere.m_mvpID = g_mvpID;
-		sphere.m_mvID = g_mvID;
-		sphere.m_normalID = g_normalID;
-		sphere.m_lightID = g_lightID;
-
-		sphere.m_color = Eigen::Vector4f(0,0,1,1);
-		sphere.Buffer();
-	}
-	std::cout << "Size : " << spheresA.size() << " | " << spheresB.size() << std::endl;
+	Example2 example2;
 
 	float dt = 0.0f;
   // Main display routine
@@ -503,54 +575,9 @@ int main(int argc, char *argv[])
 		//curve1.DrawRod(g_camera);
 		//curve2.DrawSpline(g_camera);
 		//curve2.DrawRod(g_camera);
-
 		//curveCollision.Draw(projView);
 		
-		AnimateEndoColon1(endo, colon, dt, 1000);
-		leavesA.clear();
-		leavesB.clear();
-		r.linePoints.clear();
-		r.map.clear();
-		line.m_vertices.clear();
-		auto start = std::chrono::high_resolution_clock::now();
-		ConstructLeavesCatmullRom(endo, leavesA);
-		ConstructLeavesCatmullRom(colon, leavesB);
-		Node* rootA = BottomUpBVTree(leavesA);
-		Node* rootB = BottomUpBVTree(leavesB);
-		BVHCollision(rootA, rootB, r);
-		r.CalcCollisionPoints();
-		auto end = std::chrono::high_resolution_clock::now();
-		std::cout << "Collision check time (micro sec): " << chrono::duration_cast<chrono::microseconds>(end - start).count() << std::endl;
-
-		line.m_vertices = r.linePoints;
-		line.Buffer();
-		
-		//Line line2(1000, r.linePoints);
-		//line2.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-		//line2.m_colorID = g_colorID;
-		//line2.m_mvpID = g_mvpID;
-		//line2.m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
-		//std::cout << dt << std::endl;
-
-		colon.DrawSpline(g_camera);
-		colon.DrawRod(g_camera);
-		endo.DrawSpline(g_camera);
-		endo.DrawRod(g_camera);
-
-		//colonEndoCollision.Draw(projView);
-		line.Draw(g_camera);
-		//line2.Draw(g_camera);
-
-		//sphere.Draw(g_camera);
-
-		for (Mesh& m : spheresA)
-			m.Draw(g_camera);	
-		//for (Mesh& m : spheresB)
-		//	m.Draw(g_camera);	
-		//for (Mesh& m : leavesMeshA)
-		//	m.Draw(g_camera);	
-		//for (Mesh& m : leavesMeshB)
-		//	m.Draw(g_camera);	
+		example2.Draw(dt);
 
 		g_shaderManager.UnUse();
 
@@ -573,18 +600,3 @@ int main(int argc, char *argv[])
   return EXIT_SUCCESS;
 }
 
-void AnimateEndoColon1(CatmullRom& spline1, CatmullRom& spline2, float dt, float speed)
-{
-	// P 28
-	// 0.4 0.6 0.102696
-	static float time = 0.0f;
-	time += speed * dt;
-	static Eigen::Vector3f d = spline1.m_model * spline1.m_controlPoints[28] * 0.001;
-	spline1.m_controlPoints[28] += d * std::sin(time); 
-	spline1.InterpolateSpline();
-	spline1.BufferSpline();
-	spline1.InterpolateRod();
-	spline1.BufferRod();
-	//std::cout << time << std::endl;
-	//std::cout << spline1.m_controlPoints[28][0] << " " << spline1.m_controlPoints[28][1] << " " << spline1.m_controlPoints[28][2] << std::endl; 
-}
