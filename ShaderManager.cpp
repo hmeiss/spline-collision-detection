@@ -6,8 +6,7 @@
 
 //The : _numAttributes(0) ect. is an Initialization list. It is a better way to Initialize variables, since it avoids an extra copy.
 ShaderManager::ShaderManager() :
-    m_numAttributes(0), m_programID(0), m_vertexShaderID(0), 
-		m_fragmentShaderID(0), m_geometryShaderID(0)
+    m_numAttributes(0), m_programID(0)
 {
 }
 
@@ -15,54 +14,28 @@ ShaderManager::~ShaderManager()
 {
 }
 
-//Compiles the shaders into a form that your GPU can understand
-void ShaderManager::CompileShaders(const std::string& vertexShaderFilePath,
-    const std::string& fragmentShaderFilepath,
-		const std::string& geometryShaderFilepath)
+void ShaderManager::CompileShader(const std::string& shaderFilepath, const GLSLShader::ShaderType type)
+{
+  GLuint id = glCreateShader(type);
+  if (id == 0)
+    std::cout << "Vertex shader failed to be created!" << std::endl;
+	else
+	{
+		m_shaderIDs.push_back(id);
+		CompileShader(shaderFilepath, id);
+	}
+}
+
+void ShaderManager::LinkShaders()
 {
   //Vertex and fragment shaders are successfully compiled.
   //Now time to link them together into a program.
   //Get a program object.
   m_programID = glCreateProgram();
 
-  //Create the vertex shader object, and store its ID
-  m_vertexShaderID = glCreateShader(GL_VERTEX_SHADER);
-  if (m_vertexShaderID == 0)
-  {
-    std::cout << "Vertex shader failed to be created!" << std::endl;
-  }
-
-  //Create the fragment shader object, and store its ID
-  m_fragmentShaderID = glCreateShader(GL_FRAGMENT_SHADER);
-  if (m_fragmentShaderID == 0)
-  {
-    std::cout << ("Fragment shader failed to be created!") << std::endl;
-  }
-
-	if (geometryShaderFilepath != "")
-	{
-		m_geometryShaderID = glCreateShader(GL_GEOMETRY_SHADER);
-		if (m_geometryShaderID == 0)
-		{
-			std::cout << ("Geometry shader failed to be created!") << std::endl;
-		}
-		else
-			CompileShader(geometryShaderFilepath, m_geometryShaderID);
-	}
-
-  //Compile each shader
-  CompileShader(vertexShaderFilePath, m_vertexShaderID);
-  CompileShader(fragmentShaderFilepath, m_fragmentShaderID);
-}
-
-void ShaderManager::LinkShaders()
-{
   //Attach our shaders to our program
-  glAttachShader(m_programID, m_vertexShaderID);
-  glAttachShader(m_programID, m_fragmentShaderID);
-
-	if (m_geometryShaderID != 0)
-		glAttachShader(m_programID, m_geometryShaderID);
+	for (const GLuint& shaderID : m_shaderIDs)
+		glAttachShader(m_programID, shaderID);
 
   //Link our program
   glLinkProgram(m_programID);
@@ -81,11 +54,6 @@ void ShaderManager::LinkShaders()
 
     //We don't need the program anymore.
     glDeleteProgram(m_programID);
-    //Don't leak shaders either.
-    glDeleteShader(m_vertexShaderID);
-    glDeleteShader(m_fragmentShaderID);
-		if (m_geometryShaderID != 0)
-			glDeleteShader(m_geometryShaderID);
 
     //print the error log and quit
     std::printf("%s\n", &(errorLog[0]));
@@ -93,14 +61,11 @@ void ShaderManager::LinkShaders()
   }
 
   //Always detach shaders after a successful link.
-  glDetachShader(m_programID, m_vertexShaderID);
-  glDetachShader(m_programID, m_fragmentShaderID);
-	if (m_geometryShaderID != 0)
-		glDetachShader(m_programID, m_geometryShaderID);
-  glDeleteShader(m_vertexShaderID);
-  glDeleteShader(m_fragmentShaderID);
-	if (m_geometryShaderID != 0)
-		glDeleteShader(m_geometryShaderID);
+	for (const GLuint& shaderID : m_shaderIDs)
+	{
+		glDetachShader(m_programID, shaderID);
+		glDeleteShader(shaderID);
+	}
 }
 
 //Adds an attribute to our shader. SHould be called between compiling and linking.
@@ -124,23 +89,12 @@ GLint ShaderManager::GetUniformLocation(const std::string& uniformName)
 void ShaderManager::Use()
 {
   glUseProgram(m_programID);
-
-  //enable all the attributes we added with addAttribute
-  for (int i = 0; i < m_numAttributes; i++)
-  {
-    glEnableVertexAttribArray(i);
-//std::cout << m_programID << std::endl;
-  }
 }
 
 //disable the shader
 void ShaderManager::UnUse()
 {
   glUseProgram(0);
-  for (int i = 0; i < m_numAttributes; i++)
-  {
-    glDisableVertexAttribArray(i);
-  }
 }
 
 //Compiles a single shader file

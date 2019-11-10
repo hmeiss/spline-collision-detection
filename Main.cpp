@@ -26,6 +26,7 @@
 #include "SplineHelper.h"
 #include "AccelerationStructures.h"
 #include "Mesh.h"
+#include "BilinearSurface.h"
 
 #include <unsupported/Eigen/NonLinearOptimization>
 //test
@@ -39,6 +40,7 @@ GLFWwindow *window;
 
 Camera g_camera;
 ShaderManager g_shaderManager;
+ShaderManager g_shaderTess;
 GLuint g_mvpID;
 GLuint g_mvID;
 GLuint g_normalID;
@@ -443,7 +445,55 @@ struct eq1_functor : Functor<double>
 	//}
 };
 
+struct Example3
+{
+	BilinearSurface testSurface;
+	ShaderManager tessShader;
 
+	Example3()
+	{
+		tessShader.CompileShader("shader/BilinearPatch.vert", GLSLShader::VERTEX); 
+		tessShader.CompileShader("shader/BilinearPatch.frag", GLSLShader::FRAGMENT);
+		tessShader.CompileShader("shader/BilinearPatch.tcs", GLSLShader::TESS_CONTROL);
+		tessShader.CompileShader("shader/BilinearPatch.tes", GLSLShader::TESS_EVALUATION);
+		tessShader.AddAttribute("inVertex");
+		tessShader.AddAttribute("inNormal");
+		tessShader.LinkShaders();
+
+		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
+		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
+		GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
+		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
+		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
+
+		testSurface.m_mesh.m_mvpID = mvpID;
+		testSurface.m_mesh.m_mvID = mvID;
+		testSurface.m_mesh.m_normalID = normalID;
+		testSurface.m_mesh.m_colorID = colorID;
+		testSurface.m_mesh.m_lightID = lightID;
+
+		testSurface.m_mesh.m_model = Eigen::Affine3f::Identity();
+		testSurface.m_mesh.m_color = Eigen::Vector4f(1,0,0,1);
+
+		testSurface.m_mesh.m_vertices = {Vertex{Eigen::Vector3f(0,0,0), Eigen::Vector3f(0,0,-1), Eigen::Vector2f(0,0)},
+		Vertex{Eigen::Vector3f(1,0,0.5), Eigen::Vector3f(0,0,-1), Eigen::Vector2f(1,0)},
+		Vertex{Eigen::Vector3f(1,1,-1), Eigen::Vector3f(1,1,-1), Eigen::Vector2f(1,1)},
+		Vertex{Eigen::Vector3f(0,1,0), Eigen::Vector3f(0,1,-1), Eigen::Vector2f(0,1)}};
+
+		testSurface.m_mesh.m_primitiveMode = GL_PATCHES;
+		testSurface.m_mesh.Buffer();
+		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+		
+	}
+
+	void Draw(float dt)
+	{
+		tessShader.Use();
+		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+		testSurface.Draw(g_camera);
+		tessShader.UnUse();
+	}
+};
 
 int main(int argc, char *argv[])
 {
@@ -482,8 +532,8 @@ int main(int argc, char *argv[])
 
   glfwSetErrorCallback(error);
   glfwWindowHint(GLFW_SAMPLES, 4);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
   GLFWwindow *window = glfwCreateWindow(w, h, "Spline Collision Detection | Demo", NULL, NULL);
@@ -497,7 +547,7 @@ int main(int argc, char *argv[])
   glfwMakeContextCurrent(window);
 
   GLenum ret = glewInit();
-  if (!glewIsSupported("GL_VERSION_3_2 "))
+  if (!glewIsSupported("GL_VERSION_4_1"))
   {
     fprintf(stderr, "ERROR: Support for necessary OpenGL extensions missing.\n");
     std::cout << glewGetErrorString(ret) << std::endl;
@@ -536,13 +586,15 @@ int main(int argc, char *argv[])
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(45.0f);
 
-	glEnable(GL_CULL_FACE);
+	//glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
 	//glEnable(GL_BLEND);
 	//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 
-	g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
+	//g_shaderManager.CompileShaders("shader/Object.vert", "shader/Object.frag");
+	g_shaderManager.CompileShader("shader/Object.vert", GLSLShader::VERTEX); 
+	g_shaderManager.CompileShader("shader/Object.frag", GLSLShader::FRAGMENT);
 	g_shaderManager.AddAttribute("inVertex");
 	g_shaderManager.AddAttribute("inNormal");
 	//g_shaderManager.AddAttribute("vertexNormal");
@@ -553,7 +605,8 @@ int main(int argc, char *argv[])
 	g_colorID = g_shaderManager.GetUniformLocation("ObjectColor");
 	g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
-	Example2 example2;
+	//Example2 example2;
+	Example3 example3;
 
 	float dt = 0.0f;
   // Main display routine
@@ -577,7 +630,8 @@ int main(int argc, char *argv[])
 		//curve2.DrawRod(g_camera);
 		//curveCollision.Draw(projView);
 		
-		example2.Draw(dt);
+		//example2.Draw(dt);
+		example3.Draw(dt);
 
 		g_shaderManager.UnUse();
 

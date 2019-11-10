@@ -1,0 +1,75 @@
+#version 410 core
+ 
+layout(quads) in;
+
+in vec4 posWorld_ES_in[];
+in vec3 normalInterp_ES_in[];
+in vec3 vertPos_ES_in[];
+in vec2 texCoord_ES_in[];
+
+out vec4 posWorld_FS_in;
+out vec3 normalInterp_FS_in;
+out vec3 vertPos_FS_in;
+out vec2 texCoord_FS_in;
+
+//uniform mat4 ModelViewProjection;
+ 
+//quad interpol
+vec4 interpolate(in vec4 v0, in vec4 v1, in vec4 v2, in vec4 v3)
+{
+ vec4 a = mix(v0, v1, gl_TessCoord.x);
+ vec4 b = mix(v3, v2, gl_TessCoord.x);
+ return mix(a, b, gl_TessCoord.y);
+}
+
+vec3 interpolate3D(in vec3 v0, in vec3 v1, in vec3 v2, in vec3 v3)
+{
+ vec3 a = mix(v0, v1, gl_TessCoord.x);
+ vec3 b = mix(v3, v2, gl_TessCoord.x);
+ return mix(a, b, gl_TessCoord.y);
+}
+
+vec2 interpolate2D(in vec2 v0, in vec2 v1, in vec2 v2, in vec2 v3)
+{
+ vec2 a = mix(v0, v1, gl_TessCoord.x);
+ vec2 b = mix(v3, v2, gl_TessCoord.x);
+ return mix(a, b, gl_TessCoord.y);
+}
+
+ 
+void main()
+{ 
+ gl_Position = interpolate(
+  gl_in[0].gl_Position, 
+  gl_in[1].gl_Position, 
+  gl_in[2].gl_Position, 
+  gl_in[3].gl_Position);
+
+	posWorld_FS_in = interpolate(
+			posWorld_ES_in[0], 
+			posWorld_ES_in[1], 
+			posWorld_ES_in[2], 
+			posWorld_ES_in[3]);
+
+	//normalInterp_FS_in = normalInterp_ES_in[0];
+	normalInterp_FS_in = interpolate3D(
+		normalInterp_ES_in[0], 
+		normalInterp_ES_in[1],
+		normalInterp_ES_in[2],
+		normalInterp_ES_in[3]);
+	normalInterp_FS_in = normalize(normalInterp_FS_in);
+
+	//texCoord_FS_in = texCoord_ES_in[0];
+	texCoord_FS_in = interpolate2D(
+		texCoord_ES_in[0], 
+		texCoord_ES_in[1],
+		texCoord_ES_in[2],
+		texCoord_ES_in[3]);
+
+	//vertPos_FS_in = vertPos_ES_in[0];
+	vertPos_FS_in = interpolate3D(
+		vertPos_ES_in[0], 
+		vertPos_ES_in[1],
+		vertPos_ES_in[2],
+		vertPos_ES_in[3]);
+}

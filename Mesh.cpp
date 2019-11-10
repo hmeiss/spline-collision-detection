@@ -98,11 +98,11 @@ void Line::Draw(Camera& camera)
 	glBindVertexArray(0);
 }
 
-Mesh::Mesh() :
-	m_model(Eigen::Affine3f::Identity()), m_color(Eigen::Vector4f(1,0,0,1)),
-	m_VAO(0), m_VBO(0), m_vertexBufferSize(0) 
-{
-}
+//Mesh::Mesh() :
+//	m_model(Eigen::Affine3f::Identity()), m_color(Eigen::Vector4f(1,0,0,1)),
+//	m_VAO(0), m_VBO(0), m_vertexBufferSize(0) 
+//{
+//}
 
 void Mesh::Buffer()
 {
@@ -163,14 +163,15 @@ void Mesh::Draw(Camera& camera)
 
 	glUniform4fv(m_colorID, 1, m_color.data());
 
-	Eigen::Vector4f lightPos(10.0, 10.0, 10.0, 1.0);
+	Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
 	Eigen::Vector4f l = camera.view * lightPos;
 	//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
 	Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
 	glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO);
-	glDrawArrays(GL_TRIANGLES, 0, m_vertices.size());
+	glPatchParameteri( GL_PATCH_VERTICES, 4 );
+	glDrawArrays(m_primitiveMode, 0, m_vertices.size());
 	//glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 }

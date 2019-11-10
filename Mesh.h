@@ -16,20 +16,22 @@ class Mesh
 {
 public:
 	std::vector<Vertex> m_vertices;
-	Eigen::Affine3f m_model;
-	Eigen::Vector4f m_color;
+	Eigen::Affine3f m_model {Eigen::Affine3f::Identity()};
+	Eigen::Vector4f m_color = {Eigen::Vector4f(1.f,0.f,0.f,1.f)};
 
-	GLuint m_VAO;
-	GLuint m_VBO;
-	GLuint m_mvpID;
-	GLuint m_mvID;
-	GLuint m_normalID;
-	GLuint m_colorID;
-	GLuint m_lightID;
+	GLuint m_VAO {0};
+	GLuint m_VBO {0};
+	GLuint m_mvpID {0};
+	GLuint m_mvID {0};
+	GLuint m_normalID {0};
+	GLuint m_colorID {0};
+	GLuint m_lightID {0};
+
+	GLenum m_primitiveMode = GL_TRIANGLES;
 
 	unsigned int m_vertexBufferSize;
 
-	Mesh();
+	//Mesh();
 	void Buffer();
 	void CreateBuffer();
 	void Draw(Camera& camera);

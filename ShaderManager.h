@@ -1,5 +1,19 @@
 #include <string>
+#include <vector>
 #include <GL/glew.h>
+
+
+namespace GLSLShader
+{
+	enum ShaderType
+	{
+		VERTEX = GL_VERTEX_SHADER,
+		TESS_CONTROL = GL_TESS_CONTROL_SHADER,
+		TESS_EVALUATION = GL_TESS_EVALUATION_SHADER,
+		GEOMETRY = GL_GEOMETRY_SHADER,
+		FRAGMENT = GL_FRAGMENT_SHADER
+	};	
+};
 
 class ShaderManager
 {
@@ -7,9 +21,7 @@ public:
   ShaderManager();
   ~ShaderManager();
 
-  void CompileShaders(const std::string& vertexShaderFilepath,
-      const std::string& fragmentShaderFilepath,
-			const std::string& geometryShaderFilepath = "");
+	void CompileShader(const std::string& shaderFilepath, const GLSLShader::ShaderType type);
 
   void LinkShaders();
 
@@ -27,7 +39,5 @@ private:
 
   GLuint m_programID;
 
-  GLuint m_vertexShaderID;
-  GLuint m_fragmentShaderID;
-  GLuint m_geometryShaderID;
+	std::vector<GLuint> m_shaderIDs;
 };
