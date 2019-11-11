@@ -27,6 +27,7 @@
 #include "AccelerationStructures.h"
 #include "Mesh.h"
 #include "BilinearSurface.h"
+#include "RodSurface.h"
 
 #include <unsupported/Eigen/NonLinearOptimization>
 //test
@@ -188,7 +189,7 @@ struct Example2
 		colon->m_mvID = g_mvID;
 		colon->m_normalID = g_normalID;
 		colon->m_lightID = g_lightID;
-		colon->m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 0.8);
+		colon->m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
 		colon->m_radiusRod = 0.05;
 		colon->m_alpha = 1.0;
 		colon->m_nSegments = 10;
@@ -207,7 +208,7 @@ struct Example2
 		endo->m_mvID = g_mvID;
 		endo->m_normalID = g_normalID;
 		endo->m_lightID = g_lightID;
-		endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 0.8);
+		endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
 		endo->m_radiusRod = 0.01;
 		endo->m_alpha = 1.0;
 		endo->m_nSegments = 2;
@@ -480,6 +481,8 @@ struct Example3
 		Vertex{Eigen::Vector3f(1,1,-1), Eigen::Vector3f(1,1,-1), Eigen::Vector2f(1,1)},
 		Vertex{Eigen::Vector3f(0,1,0), Eigen::Vector3f(0,1,-1), Eigen::Vector2f(0,1)}};
 
+		testSurface.m_mesh.m_indices = {0,1,2,3};
+
 		testSurface.m_mesh.m_primitiveMode = GL_PATCHES;
 		testSurface.m_mesh.Buffer();
 		glPatchParameteri( GL_PATCH_VERTICES, 4 );
@@ -489,8 +492,63 @@ struct Example3
 	void Draw(float dt)
 	{
 		tessShader.Use();
-		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+		//glPatchParameteri( GL_PATCH_VERTICES, 4 );
 		testSurface.Draw(g_camera);
+		tessShader.UnUse();
+	}
+};
+
+struct Example4
+{
+	RodSurface colon;
+	//BilinearSurface testSurface;
+	ShaderManager tessShader;
+
+	Example4()
+	{
+		tessShader.CompileShader("shader/BilinearPatch.vert", GLSLShader::VERTEX); 
+		tessShader.CompileShader("shader/BilinearPatch.frag", GLSLShader::FRAGMENT);
+		tessShader.CompileShader("shader/BilinearPatch.tcs", GLSLShader::TESS_CONTROL);
+		tessShader.CompileShader("shader/BilinearPatch.tes", GLSLShader::TESS_EVALUATION);
+		tessShader.AddAttribute("inVertex");
+		tessShader.AddAttribute("inNormal");
+		tessShader.LinkShaders();
+
+		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
+		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
+		GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
+		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
+		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
+
+		colon.m_surface.m_mesh.m_mvpID = mvpID;
+		colon.m_surface.m_mesh.m_mvID = mvID;
+		colon.m_surface.m_mesh.m_normalID = normalID;
+		colon.m_surface.m_mesh.m_colorID = colorID;
+		colon.m_surface.m_mesh.m_lightID = lightID;
+
+		//colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
+		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
+
+		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_spline.m_controlPoints);
+		AddFirstAndLastControlPoint(colon.m_spline.m_controlPoints);
+
+		colon.SetRodRadiusSegments(0.05f, 30);
+		colon.m_spline.m_alpha = 1.0f;
+		colon.m_spline.m_nSegments = 10;
+
+		colon.m_spline.InterpolateSpline();
+		colon.GenerateRandomSurface();
+
+		colon.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
+		//colon.m_surface.m_mesh.Buffer();
+		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+	}
+
+	void Draw(float dt)
+	{
+		tessShader.Use();
+		colon.m_surface.Draw(g_camera);
 		tessShader.UnUse();
 	}
 };
@@ -606,7 +664,8 @@ int main(int argc, char *argv[])
 	g_lightID = g_shaderManager.GetUniformLocation("LightPos");	
 	
 	//Example2 example2;
-	Example3 example3;
+	//Example3 example3;
+	Example4 example4;
 
 	float dt = 0.0f;
   // Main display routine
@@ -631,7 +690,8 @@ int main(int argc, char *argv[])
 		//curveCollision.Draw(projView);
 		
 		//example2.Draw(dt);
-		example3.Draw(dt);
+		//example3.Draw(dt);
+		example4.Draw(dt);
 
 		g_shaderManager.UnUse();
 

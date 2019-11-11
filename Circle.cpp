@@ -22,6 +22,7 @@ Circle::~Circle()
 
 void Circle::InterpolateCircle()
 {
+	m_circlePoints.clear();
 	float delta = 2 * M_PI / float(m_nSegments);
 	for(int i=0;i<=m_nSegments;i++)
 	{

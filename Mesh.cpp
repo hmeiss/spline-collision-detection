@@ -110,7 +110,7 @@ void Mesh::Buffer()
 	if (vertexBufferSize <= m_vertexBufferSize)
 	{
 		// Can use same buffer
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBOs[0]);
 		glBufferSubData(GL_ARRAY_BUFFER, 0, vertexBufferSize, m_vertices[0].position.data());
 	}
 	else if (m_vertexBufferSize == 0)
@@ -120,7 +120,7 @@ void Mesh::Buffer()
 	else
 	{
 		glDeleteVertexArrays(1, &m_VAO);
-		glDeleteBuffers(1, &m_VBO);
+		glDeleteBuffers(2, m_VBOs);
 		CreateBuffer();
 	}
 	//std::cout << sizeof(Vertex) <<std::endl;
@@ -131,10 +131,10 @@ void Mesh::CreateBuffer()
 		unsigned int vertexBufferSize = m_vertices.size() * sizeof(Vertex);
 
 		glGenVertexArrays(1, &m_VAO);
-		glGenBuffers(1, &m_VBO);
+		glGenBuffers(2, m_VBOs);
 		glBindVertexArray(m_VAO);
 
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+		glBindBuffer(GL_ARRAY_BUFFER, m_VBOs[0]);
 		glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].position.data(), GL_DYNAMIC_DRAW);
 		// vertex position
 		glEnableVertexAttribArray(0);
@@ -145,6 +145,9 @@ void Mesh::CreateBuffer()
 		// vertex texture coords
 		glEnableVertexAttribArray(2);
 		glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_VBOs[1]);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_indices.size(), m_indices.data(), GL_DYNAMIC_DRAW);
 
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glBindVertexArray(0);
@@ -170,9 +173,8 @@ void Mesh::Draw(Camera& camera)
 	glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO);
-	glPatchParameteri( GL_PATCH_VERTICES, 4 );
-	glDrawArrays(m_primitiveMode, 0, m_vertices.size());
-	//glDrawElements(GL_TRIANGLES, m_triangleIndicesRod.size(), GL_UNSIGNED_INT, 0);
+	//glDrawArrays(m_primitiveMode, 0, m_vertices.size());
+	glDrawElements(m_primitiveMode, m_indices.size(), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 }
 

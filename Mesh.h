@@ -16,11 +16,12 @@ class Mesh
 {
 public:
 	std::vector<Vertex> m_vertices;
+	std::vector<unsigned int> m_indices;
 	Eigen::Affine3f m_model {Eigen::Affine3f::Identity()};
 	Eigen::Vector4f m_color = {Eigen::Vector4f(1.f,0.f,0.f,1.f)};
 
 	GLuint m_VAO {0};
-	GLuint m_VBO {0};
+	GLuint m_VBOs[2] = {0,0};
 	GLuint m_mvpID {0};
 	GLuint m_mvID {0};
 	GLuint m_normalID {0};

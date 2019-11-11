@@ -278,6 +278,12 @@ void CatmullRom::DrawSpline(Camera& camera)
 	m_line.Draw(camera);
 }
 
+void CatmullRom::SetRodRadius(float radius)
+{
+	m_radiusRod = radius;
+	m_circle.m_radius = radius;
+	m_circle.InterpolateCircle();
+}
 
 /*
  * Move circle along sampled spline points and generate triangles (unindexed)

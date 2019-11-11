@@ -46,7 +46,10 @@ public:
 	std::vector<Eigen::Vector3f> m_triangleNormalsRod;
 	std::vector<unsigned int> m_triangleIndicesRod;
 	std::vector<Vertex> m_triangleVerticesRod;
+
+	void SetRodRadius(float radius);
 	float m_radiusRod;
+	Circle m_circle {1.0f};
 
 	//Eigen::Vector3f operator()(float t);
 	unsigned int AddUniqueElement(std::vector<Eigen::Vector3f>& vertices, 
