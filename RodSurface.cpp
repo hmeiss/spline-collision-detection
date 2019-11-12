@@ -62,7 +62,18 @@ void RodSurface::GenerateRandomSurface()
 			//v.normal = basis * m_circle.m_circlePoints[j];
 			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
 			v.normal = basis * m_circle.m_circlePoints[j];
+			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			
+			//v.normal = v.normal	+ v.normal * 0.05 * std::sin(static_cast<float>(i) * 0.1) * std::cos(static_cast<float>(i) * stretchInX);
+			
+			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			//v.normal = v.normal	+ v.normal * 0.1 * std::cos(static_cast<float>(i) * 0.5f);
+			
+			//v.normal = v.normal	+ (v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX)) + (v.normal * 0.05 * std::cos(static_cast<float>(i) * 0.7f));
+
 			v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * 0.02f);
+
 			v.position = v.normal + m_spline.m_splinePoints[i];
 			v.normal.normalize();
 			v.texCoord = Eigen::Vector2f(duv_x * j, duv_y * i);
