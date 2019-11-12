@@ -1,6 +1,8 @@
 #include "RodSurface.h"
+#include "SplineHelper.h"
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
 
 float RandomNumber(float Min, float Max)
 {
@@ -18,161 +20,225 @@ void RodSurface::GenerateRandomSurface()
 {
 	std::srand(std::time(nullptr));
 
-	std::vector<Eigen::Vector3f> gradient;
-	gradient.reserve(m_spline.m_splinePoints.size());
-	CalcGradient(m_spline.m_splinePoints, gradient);
-	
-	
+	//std::vector<Eigen::Vector3f> tangents(m_spline.m_splinePoints.size());
+	size_t size = m_spline.m_splinePoints.size();
+	std::vector<Eigen::Vector3f> tangents;
+	std::vector<Eigen::Vector3f> normals;
+	std::vector<Eigen::Vector3f> bi;
+	tangents.reserve(size);
+	normals.reserve(size);
+	bi.reserve(size);
+
+	CalcGradient(m_spline.m_splinePoints, tangents);
+
+	normals.emplace_back((tangents[0].cross(Eigen::Vector3f(0, 1, 0))).normalized());
+	bi.emplace_back((tangents[0].cross(normals[0])).normalized());
+
+	ParallelTransportAlgorithm(tangents, normals, bi);
+
 	m_surface.m_mesh.m_vertices.clear();
 	m_surface.m_mesh.m_indices.clear();
 	
-	std::vector<float> uv_x;
-	std::vector<float> uv_y;
-
 	float duv_x = 1.0f / (m_circle.m_circlePoints.size() - 1.0f);  
 	float duv_y = 1.0f / (m_spline.m_splinePoints.size() - 1.0f);  
 
 	//std::cout << "duv_x: " << duv_x << " | duv_y: " << duv_y << std::endl;
+	
+	// Strech sin/cos function
+	float stretchInY = 0.05f;
+	float stretchInX = 1.5f;
+	
+	// Calc all vertices
+	for (int i=0; i<m_spline.m_splinePoints.size(); i++)
+	{
+		Eigen::Matrix3f basis;
+		basis.col(0) = normals[i];
+		basis.col(1) = tangents[i];
+		basis.col(2) = bi[i];
+		for (int j=0; j<m_circle.m_circlePoints.size(); j++)
+		{
+			// 1 Vertex
+			Vertex v;
+			//v.normal = basis * m_circle.m_circlePoints[j];
+			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
+			v.normal = basis * m_circle.m_circlePoints[j];
+			v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			v.position = v.normal + m_spline.m_splinePoints[i];
+			v.normal.normalize();
+			v.texCoord = Eigen::Vector2f(duv_x * j, duv_y * i);
 
-	Eigen::Vector3f t0 = (gradient[0]).normalized();	
-	Eigen::Vector3f V0 = (t0.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+			m_surface.m_mesh.m_vertices.push_back(v);
+		}
+	}
+
+	// Calc indices as quads
 	for (int i=1; i<m_spline.m_splinePoints.size(); i++)
 	{
-		//Eigen::Vector3f t = (gradient[i]).normalized();	
-		//Eigen::Vector3f bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
-		//Eigen::Vector3f other = (t.cross(bi)).normalized();
-		//Eigen::Matrix3f basisCurrent;
-		//basisCurrent.col(0) = bi;
-		//basisCurrent.col(1) = t;
-		//basisCurrent.col(2) = other;
-
-		//t = (gradient[i-1]).normalized();			
-		//bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
-		//other = (t.cross(bi)).normalized();
-		//Eigen::Matrix3f basisLast;
-		//basisLast.col(0) = bi;
-		//basisLast.col(1) = t;
-		//basisLast.col(2) = other;
-
-		Eigen::Vector3f V1;
-		t0 = (gradient[i-1]).normalized();			
-		Eigen::Vector3f t1 = (gradient[i]).normalized();			
-		Eigen::Vector3f B = t0.cross(t1);
-		// Calc new 
-		if (B.squaredNorm() == 0)
-		{
-			V1 = V0;	
-		}
-		else
-		{
-			B.normalize();
-			float phi = std::acos(t0.dot(t1));	
-			V1 = Eigen::AngleAxisf(phi, B) * V0;
-		}
-		// Set old
-		Eigen::Matrix3f basisLast;
-		Eigen::Vector3f other = V0.cross(t0);
-		basisLast.col(0) = V0.normalized();
-		basisLast.col(1) = t0;
-		basisLast.col(2) = other.normalized();
-
-		// Set new
-		other = V1.cross(t1);
-		Eigen::Matrix3f basisCurrent;
-		basisCurrent.col(0) = V1.normalized();
-		basisCurrent.col(1) = t1;
-		basisCurrent.col(2) = other.normalized();
-
-		V0 = V1;
-
-		float currentUV_Y = duv_y * i;
-		float lastUV_Y = duv_y * (i-1);
-
 		for (int j=1; j<m_circle.m_circlePoints.size(); j++)
 		{
-			float currentUV_X = duv_x * j;
-			float lastUV_X = duv_x * (j-1);
-
-			// 4 Vertices
-			Vertex V1,V2,V3,V4;
-
-			//V1.position = basisLast * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
-			//V2.position = basisCurrent * circle.m_circlePoints[j-1] + m_splinePoints[i];
-			//V3.position = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
-			//V4.position = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
-			
-			V1.normal = basisLast * m_circle.m_circlePoints[j-1];
-			V2.normal = basisCurrent * m_circle.m_circlePoints[j-1];
-			V3.normal = basisLast * m_circle.m_circlePoints[j];
-			V4.normal = basisCurrent * m_circle.m_circlePoints[j];
-
-			V1.position = V1.normal + m_spline.m_splinePoints[i-1];
-			V2.position = V2.normal + m_spline.m_splinePoints[i];
-			V3.position = V3.normal + m_spline.m_splinePoints[i-1];
-			V4.position = V4.normal + m_spline.m_splinePoints[i];
-
-			V1.normal.normalize();
-			V2.normal.normalize();
-			V3.normal.normalize();
-			V4.normal.normalize();
-
-			//unsigned int index1 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P1);
-			//unsigned int index2 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P2);
-			//unsigned int index3 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P3);
-			//unsigned int index4 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P4);
-
-			V1.texCoord = Eigen::Vector2f(lastUV_X, lastUV_Y);
-			V2.texCoord = Eigen::Vector2f(lastUV_X, currentUV_Y);
-			V3.texCoord = Eigen::Vector2f(currentUV_X, lastUV_Y);
-			V4.texCoord = Eigen::Vector2f(currentUV_X, currentUV_Y);
-
-			//V1.texCoord = Eigen::Vector2f(1, 1);
-			//V2.texCoord = Eigen::Vector2f(1, 1);
-			//V3.texCoord = Eigen::Vector2f(1, 1);
-			//V4.texCoord = Eigen::Vector2f(1, 1);
-
-			unsigned int index1 = AddUniqueElement(m_surface.m_mesh.m_vertices, V1);
-			unsigned int index2 = AddUniqueElement(m_surface.m_mesh.m_vertices, V2);
-			unsigned int index3 = AddUniqueElement(m_surface.m_mesh.m_vertices, V3);
-			unsigned int index4 = AddUniqueElement(m_surface.m_mesh.m_vertices, V4);
-
-			// P2--P4
-			// | \ |
-			// |  \|
-			// P1--P3 
 			// P4--P2
 			// | \ |
 			// |  \|
 			// P3--P1 
 			//
-			//// Triangle 1
-			//m_triangleIndicesRod.push_back(index2);
-			//m_triangleIndicesRod.push_back(index1);
-			//m_triangleIndicesRod.push_back(index3);
-			//// add normal to p3, p1, p2
-			//Eigen::Vector3f normal = (V1.position-V2.position).cross(V3.position-V2.position);
-			//m_triangleVerticesRod[index2].normal += normal;
-			//m_triangleVerticesRod[index1].normal += normal;
-			//m_triangleVerticesRod[index3].normal += normal;
+			// 4 Indices
+			unsigned int i1,i2,i3,i4;
+			i1 = i * m_circle.m_circlePoints.size() + j;
+			i2 = i * m_circle.m_circlePoints.size() + (j-1);
+			i3 = (i-1) * m_circle.m_circlePoints.size() + (j-1);
+			i4 = (i-1) * m_circle.m_circlePoints.size() + j;
 
-			//// Triangle 2
-			//m_triangleIndicesRod.push_back(index4);
-			//m_triangleIndicesRod.push_back(index2);
-			//m_triangleIndicesRod.push_back(index3);
-			//// add normal to p3, p2, p4
-			//normal = (V2.position-V4.position).cross(V3.position-V4.position);
-			//m_triangleVerticesRod[index4].normal += normal;
-			//m_triangleVerticesRod[index2].normal += normal;
-			//m_triangleVerticesRod[index3].normal += normal;
-			//
 			// Quad
-			m_surface.m_mesh.m_indices.push_back(index1);
-			m_surface.m_mesh.m_indices.push_back(index2);
-			m_surface.m_mesh.m_indices.push_back(index4);
-			m_surface.m_mesh.m_indices.push_back(index3);
+			m_surface.m_mesh.m_indices.push_back(i1);
+			m_surface.m_mesh.m_indices.push_back(i2);
+			m_surface.m_mesh.m_indices.push_back(i3);
+			m_surface.m_mesh.m_indices.push_back(i4);
 
+			//m_surface.m_mesh.m_indices.push_back(i4);
+			//m_surface.m_mesh.m_indices.push_back(i3);
+			//m_surface.m_mesh.m_indices.push_back(i2);
+			//m_surface.m_mesh.m_indices.push_back(i1);
 		}
 	}
+
+
+	//for (int i=1; i<m_spline.m_splinePoints.size(); i++)
+	//{
+	//	//Eigen::Vector3f t = (gradient[i]).normalized();	
+	//	//Eigen::Vector3f bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+	//	//Eigen::Vector3f other = (t.cross(bi)).normalized();
+	//	//Eigen::Matrix3f basisCurrent;
+	//	//basisCurrent.col(0) = bi;
+	//	//basisCurrent.col(1) = t;
+	//	//basisCurrent.col(2) = other;
+
+	//	//t = (gradient[i-1]).normalized();			
+	//	//bi = (t.cross(Eigen::Vector3f(0, 1, 0))).normalized();
+	//	//other = (t.cross(bi)).normalized();
+	//	//Eigen::Matrix3f basisLast;
+	//	//basisLast.col(0) = bi;
+	//	//basisLast.col(1) = t;
+	//	//basisLast.col(2) = other;
+
+	//	Eigen::Vector3f V1;
+	//	t0 = (gradient[i-1]).normalized();			
+	//	Eigen::Vector3f t1 = (gradient[i]).normalized();			
+	//	Eigen::Vector3f B = t0.cross(t1);
+	//	// Calc new 
+	//	if (B.squaredNorm() == 0)
+	//	{
+	//		V1 = V0;	
+	//	}
+	//	else
+	//	{
+	//		B.normalize();
+	//		float phi = std::acos(t0.dot(t1));	
+	//		V1 = Eigen::AngleAxisf(phi, B) * V0;
+	//	}
+	//	// Set old
+	//	Eigen::Matrix3f basisLast;
+	//	Eigen::Vector3f other = V0.cross(t0);
+	//	basisLast.col(0) = V0.normalized();
+	//	basisLast.col(1) = t0;
+	//	basisLast.col(2) = other.normalized();
+
+	//	// Set new
+	//	other = V1.cross(t1);
+	//	Eigen::Matrix3f basisCurrent;
+	//	basisCurrent.col(0) = V1.normalized();
+	//	basisCurrent.col(1) = t1;
+	//	basisCurrent.col(2) = other.normalized();
+
+	//	V0 = V1;
+
+	//	float currentUV_Y = duv_y * i;
+	//	float lastUV_Y = duv_y * (i-1);
+
+	//	for (int j=1; j<m_circle.m_circlePoints.size(); j++)
+	//	{
+	//		float currentUV_X = duv_x * j;
+	//		float lastUV_X = duv_x * (j-1);
+
+	//		// 4 Vertices
+	//		Vertex V1,V2,V3,V4;
+
+	//		//V1.position = basisLast * circle.m_circlePoints[j-1] + m_splinePoints[i-1];
+	//		//V2.position = basisCurrent * circle.m_circlePoints[j-1] + m_splinePoints[i];
+	//		//V3.position = basisLast * circle.m_circlePoints[j] + m_splinePoints[i-1];
+	//		//V4.position = basisCurrent * circle.m_circlePoints[j] + m_splinePoints[i];
+	//		
+	//		V1.normal = basisLast * m_circle.m_circlePoints[j-1];
+	//		V2.normal = basisCurrent * m_circle.m_circlePoints[j-1];
+	//		V3.normal = basisLast * m_circle.m_circlePoints[j];
+	//		V4.normal = basisCurrent * m_circle.m_circlePoints[j];
+
+	//		V1.position = V1.normal + m_spline.m_splinePoints[i-1];
+	//		V2.position = V2.normal + m_spline.m_splinePoints[i];
+	//		V3.position = V3.normal + m_spline.m_splinePoints[i-1];
+	//		V4.position = V4.normal + m_spline.m_splinePoints[i];
+
+	//		V1.normal.normalize();
+	//		V2.normal.normalize();
+	//		V3.normal.normalize();
+	//		V4.normal.normalize();
+
+	//		//unsigned int index1 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P1);
+	//		//unsigned int index2 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P2);
+	//		//unsigned int index3 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P3);
+	//		//unsigned int index4 = AddUniqueElement(m_trianglePositionsRod, m_triangleNormalsRod, P4);
+
+	//		V1.texCoord = Eigen::Vector2f(lastUV_X, lastUV_Y);
+	//		V2.texCoord = Eigen::Vector2f(lastUV_X, currentUV_Y);
+	//		V3.texCoord = Eigen::Vector2f(currentUV_X, lastUV_Y);
+	//		V4.texCoord = Eigen::Vector2f(currentUV_X, currentUV_Y);
+
+	//		//V1.texCoord = Eigen::Vector2f(1, 1);
+	//		//V2.texCoord = Eigen::Vector2f(1, 1);
+	//		//V3.texCoord = Eigen::Vector2f(1, 1);
+	//		//V4.texCoord = Eigen::Vector2f(1, 1);
+
+	//		unsigned int index1 = AddUniqueElement(m_surface.m_mesh.m_vertices, V1);
+	//		unsigned int index2 = AddUniqueElement(m_surface.m_mesh.m_vertices, V2);
+	//		unsigned int index3 = AddUniqueElement(m_surface.m_mesh.m_vertices, V3);
+	//		unsigned int index4 = AddUniqueElement(m_surface.m_mesh.m_vertices, V4);
+
+	//		// P2--P4
+	//		// | \ |
+	//		// |  \|
+	//		// P1--P3 
+	//		// P4--P2
+	//		// | \ |
+	//		// |  \|
+	//		// P3--P1 
+	//		//
+	//		//// Triangle 1
+	//		//m_triangleIndicesRod.push_back(index2);
+	//		//m_triangleIndicesRod.push_back(index1);
+	//		//m_triangleIndicesRod.push_back(index3);
+	//		//// add normal to p3, p1, p2
+	//		//Eigen::Vector3f normal = (V1.position-V2.position).cross(V3.position-V2.position);
+	//		//m_triangleVerticesRod[index2].normal += normal;
+	//		//m_triangleVerticesRod[index1].normal += normal;
+	//		//m_triangleVerticesRod[index3].normal += normal;
+
+	//		//// Triangle 2
+	//		//m_triangleIndicesRod.push_back(index4);
+	//		//m_triangleIndicesRod.push_back(index2);
+	//		//m_triangleIndicesRod.push_back(index3);
+	//		//// add normal to p3, p2, p4
+	//		//normal = (V2.position-V4.position).cross(V3.position-V4.position);
+	//		//m_triangleVerticesRod[index4].normal += normal;
+	//		//m_triangleVerticesRod[index2].normal += normal;
+	//		//m_triangleVerticesRod[index3].normal += normal;
+	//		//
+	//		// Quad
+	//		m_surface.m_mesh.m_indices.push_back(index1);
+	//		m_surface.m_mesh.m_indices.push_back(index2);
+	//		m_surface.m_mesh.m_indices.push_back(index4);
+	//		m_surface.m_mesh.m_indices.push_back(index3);
+
+	//	}
+	//}
 
 	// Correct seem normals
 	//for (int i=0; i<m_splinePoints.size(); i++)

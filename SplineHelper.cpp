@@ -8,13 +8,14 @@ void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vec
 {
 	// Calc gradient between first,last (n-2 points)
 	size_t n = pointsIn.size();
+	//pointsOut.emplace_back((pointsIn[1]-pointsIn[0]).normalized());
 	for (int i=1; i<n-1; i++)
 	{
-		pointsOut.emplace_back(pointsIn[i+1] - pointsIn[i-1]);
+		pointsOut.emplace_back((pointsIn[i+1] - pointsIn[i-1]).normalized());
 	}
 	// Now add gradient for first and last point 
-	pointsOut.insert(pointsOut.begin(), pointsIn[1]-pointsIn[0]);
-	pointsOut.push_back(pointsIn[n-1]-pointsIn[n-2]);
+	pointsOut.insert(pointsOut.begin(), (pointsIn[1]-pointsIn[0]).normalized());
+	pointsOut.emplace_back((pointsIn[n-1]-pointsIn[n-2]).normalized());
 }
 
 void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints)
@@ -30,6 +31,27 @@ void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints)
 
 		controlPoints.insert(controlPoints.begin(), firstPoint);
 		controlPoints.push_back(lastPoint);
+	}
+}
+
+// Need initial values for each
+void ParallelTransportAlgorithm(std::vector<Eigen::Vector3f>& tangents,
+		std::vector<Eigen::Vector3f>& normals, std::vector<Eigen::Vector3f>& bi)
+{
+	for (int i=0; i<tangents.size()-1; i++)
+	{
+		Eigen::Vector3f B = tangents[i].cross(tangents[i+1]);
+		if (B.squaredNorm() == 0)
+		{
+			normals.push_back(normals[i]);
+		}
+		else
+		{
+			B.normalize();
+			float phi = std::acos(tangents[i].dot(tangents[i+1]));	
+			normals.emplace_back((Eigen::AngleAxisf(phi, B) * normals[i]).normalized());
+		}
+		bi.emplace_back((tangents[i+1].cross(normals[i+1])).normalized());
 	}
 }
 
