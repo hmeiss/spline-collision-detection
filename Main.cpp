@@ -503,6 +503,7 @@ struct Example4
 	RodSurface colon;
 	//BilinearSurface testSurface;
 	ShaderManager tessShader;
+	ShaderManager colonFlashlight;
 
 	Example4()
 	{
@@ -513,6 +514,26 @@ struct Example4
 		tessShader.AddAttribute("inVertex");
 		tessShader.AddAttribute("inNormal");
 		tessShader.LinkShaders();
+
+		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
+		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
+		GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
+		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
+		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
+
+		colon.m_surface.m_mesh.m_mvpID = mvpID;
+		colon.m_surface.m_mesh.m_mvID = mvID;
+		colon.m_surface.m_mesh.m_normalID = normalID;
+		colon.m_surface.m_mesh.m_colorID = colorID;
+		colon.m_surface.m_mesh.m_lightID = lightID;
+
+		colonFlashlight.CompileShader("shader/ColonFlashlight.vert", GLSLShader::VERTEX); 
+		colonFlashlight.CompileShader("shader/ColonFlashlight.frag", GLSLShader::FRAGMENT);
+		colonFlashlight.CompileShader("shader/ColonFlashlight.tcs", GLSLShader::TESS_CONTROL);
+		colonFlashlight.CompileShader("shader/ColonFlashlight.tes", GLSLShader::TESS_EVALUATION);
+		colonFlashlight.AddAttribute("inVertex");
+		colonFlashlight.AddAttribute("inNormal");
+		colonFlashlight.LinkShaders();
 
 		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
 		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
