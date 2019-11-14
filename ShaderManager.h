@@ -1,6 +1,7 @@
 #include <string>
 #include <vector>
 #include <GL/glew.h>
+#include <unordered_map>
 
 
 namespace GLSLShader
@@ -31,9 +32,13 @@ public:
 
   void Use();
   void UnUse();
+
+	std::unordered_map<std::string, GLint> m_uniformIDs;
 private:
 
   int m_numAttributes;
+
+	void MapUniform();
 
   void CompileShader(const std::string& filePath, GLuint id);
 

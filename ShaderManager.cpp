@@ -66,6 +66,8 @@ void ShaderManager::LinkShaders()
 		glDetachShader(m_programID, shaderID);
 		glDeleteShader(shaderID);
 	}
+
+	MapUniform();
 }
 
 //Adds an attribute to our shader. SHould be called between compiling and linking.
@@ -74,16 +76,44 @@ void ShaderManager::AddAttribute(const std::string& attributeName)
   glBindAttribLocation(m_programID, m_numAttributes++, attributeName.c_str());
 }
 
+void ShaderManager::MapUniform()
+{
+	GLint num; 
+	glGetProgramiv(m_programID, GL_ACTIVE_UNIFORMS, &num);
+
+	GLint maxLength;
+	glGetProgramiv(m_programID, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLength);
+
+	for (int i=num-1; i>=0; i--)
+	{
+		GLint size;
+		GLenum type;
+		std::vector<char> uniformName(maxLength);
+		glGetActiveUniform(m_programID, i, maxLength, NULL, &size, &type, &uniformName[0]); 
+
+		// Add id
+		std::string name(uniformName.data());
+		m_uniformIDs[name] = i;
+		//std::cout << name << " " << i <<  std::endl;
+	}
+}
+
 GLint ShaderManager::GetUniformLocation(const std::string& uniformName)
 {
-  GLint location = glGetUniformLocation(m_programID, uniformName.c_str());
-  if (location == GL_INVALID_INDEX)
-  {
-    std::cout << "Uniform " + uniformName + " not found in shader!"
-        << std::endl;
-  }
-  return location;
+  //GLint location = glGetUniformLocation(m_programID, uniformName.c_str());
+  //if (location == GL_INVALID_INDEX)
+  //{
+  //  std::cout << "Uniform " + uniformName + " not found in shader!"
+  //      << std::endl;
+  //}
+	////std::cout << location << std::endl;
+  //return location;
+	return m_uniformIDs[uniformName];
 }
+
+//void ShaderManager::SetUniform(
+
+
 
 //enable the shader, and all its attributes
 void ShaderManager::Use()
