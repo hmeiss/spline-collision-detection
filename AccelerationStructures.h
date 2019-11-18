@@ -4,6 +4,7 @@
 #include "CatmullRom.h"
 #include "BoundingVolumes.h"
 #include "SplineCollDet.h"
+#include "RodSurface.h"
 
 
 
@@ -64,14 +65,23 @@ struct CollisionResult
 
 void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);
 
+// Spline - Spline (catmull)
 void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves);
-
 Node* BottomUpBVTree(std::vector<Node*>& leaves);
-
 void BVHCollision(Node* a, Node* b, CollisionResult& result);
-
 void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes);
-
 void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes);
+
+// Spline (catmull) - Bilinear surface
+void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
+
+
+void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
+void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);
+void SphereOfSphereAndPt(Sphere &s, Eigen::Vector3f &p);
+void RitterSphere(Sphere &s, std::vector<Eigen::Vector3f>& pt);
+
+
+
 
 #endif

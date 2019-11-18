@@ -253,3 +253,106 @@ void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& mesh
 		GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
 	}
 }
+
+
+// Compute indices to the two most separated points of the (up to) six points
+// defining the AABB encompassing the point set. Return these as min and max.
+void MostSeparatedPointsOnAABB(int &min, int &max, std::vector<Eigen::Vector3f>& pt)
+{
+	// First find most extreme points along principal axes
+	int minx = 0, maxx = 0, miny = 0, maxy = 0, minz = 0, maxz = 0;
+	for (int i = 1; i < pt.size(); i++) {
+		if (pt[i][0] < pt[minx][0]) minx = i;
+		if (pt[i][0] > pt[maxx][0]) maxx = i;
+		if (pt[i][1] < pt[miny][1]) miny = i;
+		if (pt[i][1] > pt[maxy][1]) maxy = i;
+		if (pt[i][2] < pt[minz][2]) minz = i;
+		if (pt[i][2] > pt[maxz][2]) maxz = i;
+	}
+	// Compute the squared distances for the three pairs of points
+	float dist2x = (pt[maxx] - pt[minx]).dot(pt[maxx] - pt[minx]);
+	float dist2y = (pt[maxy] - pt[miny]).dot(pt[maxy] - pt[miny]);
+	float dist2z = (pt[maxz] - pt[minz]).dot(pt[maxz] - pt[minz]);
+	// Pick the pair (min,max) of points most distant
+	min = minx;
+	max = maxx;
+	if (dist2y > dist2x && dist2y > dist2z) {
+		max = maxy;
+		min = miny;
+	}
+	if (dist2z > dist2x && dist2z > dist2y) {
+		max = maxz;
+		min = minz;
+	}
+}
+
+void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt)
+{
+	// Find the most separated point pair defining the encompassing AABB
+	int min, max;
+	MostSeparatedPointsOnAABB(min, max, pt);
+	// Set up sphere to just encompass these two points
+	s.pos = (pt[min] + pt[max]) * 0.5f;
+	s.r = (pt[max] - s.pos).dot(pt[max] - s.pos);
+	s.r = std::sqrt(s.r);
+}
+
+// Given Sphere s and Point p, update s (if needed) to just encompass p
+void SphereOfSphereAndPt(Sphere &s, Eigen::Vector3f &p)
+{
+	// Compute squared distance between point and sphere center
+	Eigen::Vector3f d = p - s.pos;
+	float dist2 = d.dot(d);
+	// Only update s if point p is outside it
+	if (dist2 > s.r * s.r) {
+		float dist = std::sqrt(dist2);
+		float newRadius = (s.r + dist) * 0.5f;
+		float k = (newRadius - s.r) / dist;
+		s.r = newRadius;
+		s.pos += d * k;
+	}
+}
+
+void RitterSphere(Sphere &s, std::vector<Eigen::Vector3f>& pt)
+{
+	// Get sphere encompassing two approximately most distant points
+	SphereFromDistantPoints(s, pt);
+	// Grow sphere to include all points
+	for (int i = 0; i < pt.size(); i++)
+		SphereOfSphereAndPt(s, pt[i]);
+}
+
+
+void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves)
+{
+	Node* nodes = new Node[spline.m_controlPoints.size() - 3];
+
+	for (int i=0; i<spline.m_controlPoints.size()-3; i++)
+	{
+		Eigen::Vector3f p0,p1,p2,p3;
+		//p0 = spline.m_model * spline.m_controlPoints[i];
+		//p1 = spline.m_model * spline.m_controlPoints[i+1];
+		//p2 = spline.m_model * spline.m_controlPoints[i+2];
+		//p3 = spline.m_model * spline.m_controlPoints[i+3];
+		p0 = spline.m_controlPoints[i];
+		p1 = spline.m_controlPoints[i+1];
+		p2 = spline.m_controlPoints[i+2];
+		p3 = spline.m_controlPoints[i+3];
+
+		nodes[i].controlPoints.push_back(p0);
+		nodes[i].controlPoints.push_back(p1);
+		nodes[i].controlPoints.push_back(p2);
+		nodes[i].controlPoints.push_back(p3);
+		nodes[i].radiusRod = spline.m_radiusRod;
+
+		nodes[i].type = LEAF;
+		nodes[i].left = NULL;
+		nodes[i].right = NULL;
+
+		Eigen::Vector3f h = (p2-p1) * 0.5;
+		nodes[i].bv.pos = h + p1;
+		nodes[i].bv.r = h.norm();
+
+		leaves.push_back(&nodes[i]);
+	}
+}
