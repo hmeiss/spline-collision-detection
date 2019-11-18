@@ -8,7 +8,7 @@ uniform vec4 ObjectColor;
 //in vec2 texCoord;
 ////in vec3 vertColor;
 
-//out vec4 posWorld_FS_in;
+//in vec4 posWorld_FS_in;
 in vec3 normalInterp_FS_in;
 in vec3 vertPos_FS_in;
 in vec2 texCoord_FS_in;
@@ -77,21 +77,66 @@ out vec4 color;
 
 void main()
 {
+	//vec3 lightDir = normalize(light.position - vertPos);
+
+	//// check if lighting is inside the spotlight cone
+	//float theta = dot(lightDir, normalize(-light.direction)); 
+
+	//if(theta > light.cutOff) // remember that we're working with angles as cosines instead of degrees so a '>' is used.
+	//{    
+	//	vec3 Normal =  -1 * normalInterp;	
+
+	//	// ambient
+	//	vec3 ambient = light.ambient * material.ambient;
+
+	//	// diffuse 
+	//	vec3 norm = normalize(Normal);
+	//	float diff = max(dot(norm, lightDir), 0.0);
+	//	vec3 diffuse = light.diffuse * diff * material.diffuse;  
+
+	//	// specular
+	//	vec3 viewDir = normalize(light.position - vertPos);
+	//	vec3 reflectDir = reflect(-lightDir, norm);  
+	//	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
+	//	vec3 specular = light.specular * spec * material.specular;  
+
+	//	// attenuation
+	//	float distance    = length(light.position - vertPos);
+	//	float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));    
+
+	//	// ambient  *= attenuation; // remove attenuation from ambient, as otherwise at large distances the light would be darker inside than outside the spotlight due the ambient term in the else branche
+	//	diffuse   *= attenuation;
+	//	specular *= attenuation;   
+
+	//	vec3 result = ambient + diffuse + specular;
+	//	color = vec4(result, 1.0);
+	//}
+	//else 
+	//{
+	//	// else, use ambient light so scene isn't completely dark outside the spotlight.
+	//	color = vec4(light.ambient * material.diffuse, 1.0);
+	//}
+
 	vec3 Normal = -1 * normalInterp;	
+	//vec3 Normal =  normalInterp;	
+
 	// ambient
-	vec3 ambient = light.ambient * texture(material.diffuse, TexCoords).rgb;
+	//vec3 ambient = light.ambient * texture(material.diffuse, TexCoords).rgb;
+	vec3 ambient = light.ambient * material.ambient;
 
 	// diffuse 
 	vec3 norm = normalize(Normal);
 	vec3 lightDir = normalize(light.position - vertPos);
 	float diff = max(dot(norm, lightDir), 0.0);
-	vec3 diffuse = light.diffuse * diff * texture(material.diffuse, TexCoords).rgb;  
+	//vec3 diffuse = light.diffuse * diff * texture(material.diffuse, TexCoords).rgb;  
+	vec3 diffuse = light.diffuse * diff * material.diffuse;  
 
 	// specular
-	vec3 viewDir = normalize(viewPos - vertPos);
+	vec3 viewDir = normalize(light.position - vertPos);
 	vec3 reflectDir = reflect(-lightDir, norm);  
 	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-	vec3 specular = light.specular * spec * texture(material.specular, TexCoords).rgb;  
+	//vec3 specular = light.specular * spec * texture(material.specular, TexCoords).rgb;  
+	vec3 specular = light.specular * spec * material.specular;  
 
 	// spotlight (soft edges)
 	float theta = dot(lightDir, normalize(-light.direction)); 
@@ -108,7 +153,8 @@ void main()
 	specular *= attenuation;   
 
 	vec3 result = ambient + diffuse + specular;
-	FragColor = vec4(result, 1.0);
+	color = vec4(result, 1.0);
+	color = color * vec4(vec3(noise(texCoord * 2000.0) * 0.1 + 0.7), 1.0);
 
 
 

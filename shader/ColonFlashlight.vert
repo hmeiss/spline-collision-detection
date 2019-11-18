@@ -13,9 +13,9 @@ uniform mat4 NormalMatrix;
 
 //out vec4 posWorld;
 out vec3 normalInterp;
-out vec3 vertPos;
-out vec3 vert;
 out vec2 texCoord;
+out vec3 vertPos;
+//out vec3 vert;
 //out vec3 vertColor;
 
 float rand(vec3 vec)
@@ -32,11 +32,12 @@ void main()
 	// Output position of the vertex, in clip space : MVP * position
 	gl_Position = ModelViewProjection * vec4(inVertex, 1.0);
 	//gl_Position = posWorld;
-	vec4 vertPos4 = ModelView * vec4(inVertex, 1.0);
-	vertPos = vec3(vertPos4) / vertPos4.w;
+	vertPos = vec3(ModelView * vec4(inVertex, 1.0));
+	//vec4 vertPos4 = ModelView * vec4(inVertex, 1.0);
+	//vertPos = vec3(vertPos4) / vertPos4.w;
 	normalInterp = vec3(NormalMatrix * vec4(inNormal, 0.0));
 
-	vert = inVertex;
+	//vert = inVertex;
 	texCoord = inTexCoord;
 	//vertColor = vec3(rand(inVertex));
 	//gl_Position = vertexPosition_modelspace;

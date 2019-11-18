@@ -2,12 +2,12 @@
  
 layout(quads) in;
 
-in vec4 posWorld_ES_in[];
+//in vec4 posWorld_ES_in[];
 in vec3 normalInterp_ES_in[];
-in vec3 vertPos_ES_in[];
 in vec2 texCoord_ES_in[];
+in vec3 vertPos_ES_in[];
 
-out vec4 posWorld_FS_in;
+//out vec4 posWorld_FS_in;
 out vec3 normalInterp_FS_in;
 out vec3 vertPos_FS_in;
 out vec2 texCoord_FS_in;
@@ -45,12 +45,14 @@ void main()
   gl_in[2].gl_Position, 
   gl_in[3].gl_Position);
 
-	posWorld_FS_in = interpolate(
-			posWorld_ES_in[0], 
-			posWorld_ES_in[1], 
-			posWorld_ES_in[2], 
-			posWorld_ES_in[3]);
+	//vertPos_FS_in = gl_Position.xyz;
 
+//	posWorld_FS_in = interpolate(
+//			posWorld_ES_in[0], 
+//			posWorld_ES_in[1], 
+//			posWorld_ES_in[2], 
+//			posWorld_ES_in[3]);
+//
 	//normalInterp_FS_in = normalInterp_ES_in[0];
 	normalInterp_FS_in = interpolate3D(
 		normalInterp_ES_in[0], 

@@ -2,6 +2,7 @@
 #include <vector>
 #include <GL/glew.h>
 #include <unordered_map>
+#include <Eigen/Core>
 
 
 namespace GLSLShader
@@ -32,6 +33,11 @@ public:
 
   void Use();
   void UnUse();
+
+	void SetUniform(const std::string& uniformName, const float value);	
+	void SetUniform(const std::string& uniformName, const Eigen::Vector3f& value);	
+	void SetUniform(const std::string& uniformName, const Eigen::Vector4f& value);	
+	void SetUniform(const std::string& uniformName, const Eigen::Matrix4f& value);	
 
 	std::unordered_map<std::string, GLint> m_uniformIDs;
 private:

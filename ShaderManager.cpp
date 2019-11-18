@@ -181,3 +181,24 @@ void ShaderManager::CompileShader(const std::string& filePath, GLuint id)
     std::cout << "Shader " + filePath + " failed to compile" << std::endl;
   }
 }
+
+void ShaderManager::SetUniform(const std::string& uniformName, const float value)
+{
+	glUniform1f(m_uniformIDs[uniformName], value);
+}
+
+void ShaderManager::SetUniform(const std::string& uniformName, const Eigen::Vector3f& value)
+{
+	glUniform3fv(m_uniformIDs[uniformName], 1, value.data());
+}	
+
+void ShaderManager::SetUniform(const std::string& uniformName, const Eigen::Vector4f& value)
+{
+	glUniform4fv(m_uniformIDs[uniformName], 1, value.data());
+}	
+
+void ShaderManager::SetUniform(const std::string& uniformName, const Eigen::Matrix4f& value)
+{
+	glUniformMatrix4fv(m_uniformIDs[uniformName], 1, GL_FALSE, value.data());
+}
+

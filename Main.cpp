@@ -30,6 +30,9 @@
 #include "RodSurface.h"
 
 #include <unsupported/Eigen/NonLinearOptimization>
+
+//#define degreesToRadians(angleDegrees) (angleDegrees * M_PI / 180.0)
+
 //test
 // width, height, shader id, vertex array object
 int w = 800, h = 600;
@@ -42,6 +45,7 @@ GLFWwindow *window;
 Camera g_camera;
 ShaderManager g_shaderManager;
 ShaderManager g_shaderTess;
+bool g_toggle_F = false;
 GLuint g_mvpID;
 GLuint g_mvID;
 GLuint g_normalID;
@@ -79,6 +83,8 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 				fill_mode = GL_LINE;
 			glPolygonMode(GL_FRONT_AND_BACK, fill_mode);
 			break;
+		case GLFW_KEY_F:
+			g_toggle_F = !g_toggle_F;
 		default:
 			break;
 	}
@@ -504,6 +510,7 @@ struct Example4
 	//BilinearSurface testSurface;
 	ShaderManager tessShader;
 	ShaderManager colonFlashlight;
+	ShaderManager* pShader;
 
 	Example4()
 	{
@@ -535,17 +542,19 @@ struct Example4
 		colonFlashlight.AddAttribute("inNormal");
 		colonFlashlight.LinkShaders();
 
-		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
-		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
-		GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
-		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
-		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
+		//pShader = &tessShader;
 
-		colon.m_surface.m_mesh.m_mvpID = mvpID;
-		colon.m_surface.m_mesh.m_mvID = mvID;
-		colon.m_surface.m_mesh.m_normalID = normalID;
-		colon.m_surface.m_mesh.m_colorID = colorID;
-		colon.m_surface.m_mesh.m_lightID = lightID;
+		//GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
+		//GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
+		//GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
+		//GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
+		//GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
+
+		//colon.m_surface.m_mesh.m_mvpID = mvpID;
+		//colon.m_surface.m_mesh.m_mvID = mvID;
+		//colon.m_surface.m_mesh.m_normalID = normalID;
+		//colon.m_surface.m_mesh.m_colorID = colorID;
+		//colon.m_surface.m_mesh.m_lightID = lightID;
 
 		//colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
 		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
@@ -568,9 +577,66 @@ struct Example4
 
 	void Draw(float dt)
 	{
-		tessShader.Use();
+		if (g_toggle_F)
+		{
+			pShader = &colonFlashlight;
+			pShader->Use();
+
+			Eigen::Matrix4f mvp = g_camera.MVP * colon.m_surface.m_mesh.m_model.matrix();
+			colonFlashlight.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = colon.m_surface.m_mesh.m_model.matrix();
+			colonFlashlight.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			colonFlashlight.SetUniform("NormalMatrix", normalMatrix);
+		
+			colonFlashlight.SetUniform("material.ambient", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.diffuse", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.specular", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.shininess", 32.0f);
+
+			colonFlashlight.SetUniform("light.position", g_camera.camera_position);
+			colonFlashlight.SetUniform("light.direction", g_camera.camera_direction);
+			colonFlashlight.SetUniform("light.cutOff", std::cos(degreesToRadians(12.5f)));
+			colonFlashlight.SetUniform("light.outerCutOff", std::cos(degreesToRadians(17.5f)));
+
+			colonFlashlight.SetUniform("light.ambient", Eigen::Vector3f(0.2f, 0.2f, 0.2f));
+			colonFlashlight.SetUniform("light.diffuse", Eigen::Vector3f(0.8f, 0.8f, 0.8f));
+			colonFlashlight.SetUniform("light.specular", Eigen::Vector3f(1.0f, 1.0f, 1.0f));
+
+			colonFlashlight.SetUniform("light.constant", 1.0f);
+			colonFlashlight.SetUniform("light.linear", 0.09f);
+			colonFlashlight.SetUniform("light.quadratic", 0.032f);
+
+			//std::cout << g_camera.camera_position[0] << " " 
+			//					<< g_camera.camera_position[1] << " "
+			//					<< g_camera.camera_position[2] << std::endl;
+			//std::cout << g_camera.camera_direction[0] << " " 
+			//					<< g_camera.camera_direction[1] << " "
+			//					<< g_camera.camera_direction[2] << std::endl;
+		}
+		else
+		{
+			pShader = &tessShader;
+			pShader->Use();
+
+			Eigen::Matrix4f mvp = g_camera.MVP * colon.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * colon.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			tessShader.SetUniform("NormalMatrix", normalMatrix);
+
+			tessShader.SetUniform("ObjectColor", colon.m_surface.m_mesh.m_color);
+
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			tessShader.SetUniform("ObjectColor", lightEye);
+		}
+
 		colon.m_surface.Draw(g_camera);
-		tessShader.UnUse();
+		pShader->UnUse();
 	}
 };
 
@@ -661,7 +727,7 @@ int main(int argc, char *argv[])
   //Setup camera
 	g_camera.SetMode(FREE);
 	g_camera.SetPosition(Eigen::Vector3f(0, 0, 5));
-	g_camera.SetLookAt(Eigen::Vector3f(0, 0, 0));
+	g_camera.SetLookAt(Eigen::Vector3f(0, 0, -1));
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(45.0f);
 

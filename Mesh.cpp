@@ -157,20 +157,20 @@ void Mesh::CreateBuffer()
 
 void Mesh::Draw(Camera& camera)
 {
-	Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
-	glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
-	Eigen::Matrix4f modelview = camera.view * m_model.matrix();
-	glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
-	Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
-	glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
+	//Eigen::Matrix4f mvp = camera.MVP * m_model.matrix();
+	//glUniformMatrix4fv(m_mvpID, 1, GL_FALSE, mvp.data());
+	//Eigen::Matrix4f modelview = camera.view * m_model.matrix();
+	//glUniformMatrix4fv(m_mvID, 1, GL_FALSE, modelview.data());
+	//Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+	//glUniformMatrix4fv(m_normalID, 1, GL_FALSE, normalMatrix.data());
 
-	glUniform4fv(m_colorID, 1, m_color.data());
+	//glUniform4fv(m_colorID, 1, m_color.data());
 
-	Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
-	Eigen::Vector4f l = camera.view * lightPos;
-	//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
-	Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
-	glUniform3fv(m_lightID, 1, lightEye.data());
+	//Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+	//Eigen::Vector4f l = camera.view * lightPos;
+	////Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+	//Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+	//glUniform3fv(m_lightID, 1, lightEye.data());
 
 	glBindVertexArray(m_VAO);
 	//glDrawArrays(m_primitiveMode, 0, m_vertices.size());
