@@ -49,6 +49,7 @@ struct Node
 	std::vector<Eigen::Vector3f> controlPoints;
 	std::vector<Eigen::Vector3f> splinePoints;
 	float radiusRod;
+	RodSurface* rodSurface;
 	
 	//CatmullRom* object;
 };
@@ -61,6 +62,7 @@ struct CollisionResult
 	float subRadius;
 
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
+	std::vector<Eigen::Vector3f>& CalcCollisionPointsBilinear();
 };
 
 void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);
@@ -74,6 +76,7 @@ void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& mesh
 
 // Spline (catmull) - Bilinear surface
 void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
+void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
 
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);

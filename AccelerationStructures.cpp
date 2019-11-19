@@ -51,6 +51,21 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 	return linePoints;
 }
 
+std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
+{
+	linePoints.clear();
+	float d2 = subRadius * subRadius;
+	for (auto it=map.begin();it!=map.end();it++)
+	{
+		if (it->second.first < d2)
+		{
+			linePoints.push_back(*(it->first));
+			linePoints.push_back(*(it->second.second));
+		}
+	}
+	return linePoints;
+}
+
 //void CollisionResult::FilterCollisionPoints()
 //{
 //	for (int i=0; i<linePoints.size(); i++)
@@ -325,25 +340,28 @@ void RitterSphere(Sphere &s, std::vector<Eigen::Vector3f>& pt)
 
 void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves)
 {
-	Node* nodes = new Node[spline.m_controlPoints.size() - 3];
+	Node* nodes = new Node[rodSurface.m_spline.m_controlPoints.size() - 3];
 
-	for (int i=0; i<spline.m_controlPoints.size()-3; i++)
+	int nCirclePoints = rodSurface.m_circle.m_circlePoints.size();
+
+	for (int i=0; i<rodSurface.m_spline.m_controlPoints.size()-3; i++)
 	{
 		Eigen::Vector3f p0,p1,p2,p3;
 		//p0 = spline.m_model * spline.m_controlPoints[i];
 		//p1 = spline.m_model * spline.m_controlPoints[i+1];
 		//p2 = spline.m_model * spline.m_controlPoints[i+2];
 		//p3 = spline.m_model * spline.m_controlPoints[i+3];
-		p0 = spline.m_controlPoints[i];
-		p1 = spline.m_controlPoints[i+1];
-		p2 = spline.m_controlPoints[i+2];
-		p3 = spline.m_controlPoints[i+3];
+		p0 = rodSurface.m_spline.m_controlPoints[i];
+		p1 = rodSurface.m_spline.m_controlPoints[i+1];
+		p2 = rodSurface.m_spline.m_controlPoints[i+2];
+		p3 = rodSurface.m_spline.m_controlPoints[i+3];
 
 		nodes[i].controlPoints.push_back(p0);
 		nodes[i].controlPoints.push_back(p1);
 		nodes[i].controlPoints.push_back(p2);
 		nodes[i].controlPoints.push_back(p3);
-		nodes[i].radiusRod = spline.m_radiusRod;
+		//nodes[i].radiusRod = spline.m_radiusRod;
+		nodes[i].radiusRod = 0;
 
 		nodes[i].type = LEAF;
 		nodes[i].left = NULL;
@@ -351,8 +369,51 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		Eigen::Vector3f h = (p2-p1) * 0.5;
 		nodes[i].bv.pos = h + p1;
+		//nodes[i].bv.pos = (p1+p2) * 0.5;
 		nodes[i].bv.r = h.norm();
 
+		// tmp/quick solution
+		nodes[i].rodSurface = &rodSurface;
+		for (int j=0; j<nCirclePoints; j++)
+		{
+			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
+		}
+
 		leaves.push_back(&nodes[i]);
+	}
+}
+
+// A Endo, B Colon
+void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
+{
+	if (!TestSpheres(a->bv,b->bv))
+		return;
+	if (a->type == LEAF && b->type == LEAF)
+	{
+		if (a->splinePoints.empty())
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		//if (b->splinePoints.empty())
+		//	CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0);
+		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
+	}
+	else
+	{
+		if (a->type == LEAF)
+		{
+			//if (b->left != NULL)
+				BVHCollision(a, b->left, result);
+			//if (b->right != NULL)
+				BVHCollision(a, b->right, result);
+		}
+		else
+		{
+			//if (a->left != NULL)
+				BVHCollision(a->left, b, result);
+			//if (a->right != NULL)
+				BVHCollision(a->right, b, result);
+		}
 	}
 }

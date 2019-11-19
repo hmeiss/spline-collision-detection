@@ -482,6 +482,7 @@ void CatmullRomDistance::Draw(Eigen::Matrix4f viewProjection)
 }
 
 // General Dist Sampling
+// TODO distLarger not used
 void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
 		float distLarger, std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& pointsLargerDist)
 {
@@ -591,3 +592,40 @@ void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen:
 		}
 	}
 }
+
+//// General Dist Sampling
+//void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
+//		float distSmaller, std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& pointsSmallerDist)
+//{
+//	distLarger = distLarger * distLarger;
+//	for (int i=0;i<pointsA.size();i++)
+//	{
+//		float smallestDist = std::numeric_limits<float>().max();
+//		int smallestJ = -1;
+//		for (int j=0;j<pointsB.size();j++)
+//		{
+//			float dist = (pointsA[i]-pointsB[j]).squaredNorm();
+//			if (dist < smallestDist)
+//			{
+//				smallestDist = dist;
+//				smallestJ = j;
+//			}
+//		}
+//		// Found local smallest dist
+//		
+//
+//		// Update Global State
+//		auto it = pointsSmallerDist.find(&pointsA[i]);
+//		if (it != pointsSmallerDist.end())
+//		{
+//			if (smallestDist < it->second.first) 
+//			{
+//				it->second = std::make_pair(smallestDist, &pointsB[smallestJ]);
+//			}
+//		}
+//		else
+//		{
+//			pointsSmallerDist[&pointsA[i]] = std::make_pair(smallestDist, &pointsB[smallestJ]);
+//		}
+//	}
+//}

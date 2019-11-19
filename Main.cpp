@@ -512,6 +512,16 @@ struct Example4
 	ShaderManager colonFlashlight;
 	ShaderManager* pShader;
 
+
+	CatmullRom* endo;
+
+	std::vector<Node*> leavesA, leavesB;
+	std::vector<Mesh> leavesMeshA, leavesMeshB;
+	CollisionResult r;
+	Line* line;
+	std::vector<Mesh> spheresA, spheresB;
+
+
 	Example4()
 	{
 		tessShader.CompileShader("shader/BilinearPatch.vert", GLSLShader::VERTEX); 
@@ -575,6 +585,51 @@ struct Example4
 		colon.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
 		//colon.m_surface.m_mesh.Buffer();
 		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+
+		// Set up Endo
+		endo = new CatmullRom({});
+		//std::vector<Eigen::Vector3f> controlPointsEndo;
+		LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", endo->m_controlPoints);
+		AddFirstAndLastControlPoint(endo->m_controlPoints);
+		endo->m_colorID = g_colorID;
+		endo->m_mvpID = g_mvpID;
+		endo->m_mvID = g_mvID;
+		endo->m_normalID = g_normalID;
+		endo->m_lightID = g_lightID;
+		endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+		endo->m_radiusRod = 0.01;
+		endo->m_alpha = 1.0;
+		endo->m_nSegments = 10;
+		endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		endo->InterpolateSpline();
+		endo->BufferSpline();
+		endo->InterpolateRod();
+		endo->BufferRod();
+
+
+		// Collsion det
+		auto start = std::chrono::high_resolution_clock::now();
+		ConstructLeavesCatmullRom(*endo, leavesA);
+		ConstructLeavesBilinearSurface(colon, leavesB);
+
+		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
+		//GenerateSphereFromLeaves(leavesB, leavesMeshB);
+
+		Node* rootA = BottomUpBVTree(leavesA);
+		Node* rootB = BottomUpBVTree(leavesB);
+		BVHCollisionBilinearSurface(rootA, rootB, r);
+		r.subRadius = endo->m_radiusRod;
+		r.CalcCollisionPointsBilinear();
+		auto end = std::chrono::high_resolution_clock::now();
+		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+
+		std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+
+		line = new Line(1000, r.linePoints);
+		line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		line->m_colorID = g_colorID;
+		line->m_mvpID = g_mvpID;
+		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 	}
 
 	void Draw(float dt)
@@ -639,6 +694,12 @@ struct Example4
 
 		colon.m_surface.Draw(g_camera);
 		pShader->UnUse();
+
+		g_shaderManager.Use();
+		endo->DrawSpline(g_camera);
+		endo->DrawRod(g_camera);
+		line->Draw(g_camera);
+		g_shaderManager.UnUse();
 	}
 };
 
@@ -768,7 +829,7 @@ int main(int argc, char *argv[])
 		processInput(window);
 
 		g_camera.Update();
-		g_shaderManager.Use();
+		//g_shaderManager.Use();
 
 		Eigen::Matrix4f projView = g_camera.MVP;
 
@@ -782,7 +843,7 @@ int main(int argc, char *argv[])
 		//example3.Draw(dt);
 		example4.Draw(dt);
 
-		g_shaderManager.UnUse();
+		//g_shaderManager.UnUse();
 
     glfwSwapBuffers(window);
 
