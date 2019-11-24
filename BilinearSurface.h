@@ -9,6 +9,10 @@ public:
 
 	Mesh m_mesh;
 
+	static void BilinearInterpolate(const Eigen::Vector3f& p0, const Eigen::Vector3f& p1,
+			const Eigen::Vector3f& p2, const Eigen::Vector3f& p3, const float nU, const float nV,
+			std::vector<Eigen::Vector3f>& output);	
+
 	void Draw(Camera& camera);
 };
 
