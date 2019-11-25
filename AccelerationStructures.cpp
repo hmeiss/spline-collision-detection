@@ -374,11 +374,12 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
-		for (int j=0; j<nCirclePoints; j++)
-		{
-			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
-			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
-		}
+		//for (int j=0; j<nCirclePoints; j++)
+		//{
+		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
+		//}
+
 		//for (int j=1; j<nCirclePoints; j++)
 		//{
 		//	//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
@@ -404,8 +405,9 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 	{
 		if (a->splinePoints.empty())
 			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
-		//if (b->splinePoints.empty())
-		//	CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0);
+		if (b->splinePoints.empty())
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
+			// liniar interpolate radius segments, + hash (pos, radius)
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
