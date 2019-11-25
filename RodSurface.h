@@ -11,6 +11,7 @@ public:
 	CatmullRom m_spline {{}};
 	BilinearSurface m_surface;
 	Circle m_circle {1.0f};
+	std::vector<float> m_controlRadi;
 	
 	void SetRodRadiusSegments(float radius, int nSegments);
 	void GenerateRandomSurface();

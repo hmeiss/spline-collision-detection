@@ -21,7 +21,7 @@ void RodSurface::GenerateRandomSurface()
 	std::srand(std::time(nullptr));
 
 	//std::vector<Eigen::Vector3f> tangents(m_spline.m_splinePoints.size());
-	size_t size = m_spline.m_splinePoints.size();
+	size_t size = m_spline.m_controlPoints.size();
 	std::vector<Eigen::Vector3f> tangents;
 	std::vector<Eigen::Vector3f> normals;
 	std::vector<Eigen::Vector3f> bi;
@@ -29,7 +29,7 @@ void RodSurface::GenerateRandomSurface()
 	normals.reserve(size);
 	bi.reserve(size);
 
-	CalcGradient(m_spline.m_splinePoints, tangents);
+	CalcGradient(m_spline.m_controlPoints, tangents);
 
 	normals.emplace_back((tangents[0].cross(Eigen::Vector3f(0, 1, 0))).normalized());
 	bi.emplace_back((tangents[0].cross(normals[0])).normalized());
@@ -40,16 +40,21 @@ void RodSurface::GenerateRandomSurface()
 	m_surface.m_mesh.m_indices.clear();
 	
 	float duv_x = 1.0f / (m_circle.m_circlePoints.size() - 1.0f);  
-	float duv_y = 1.0f / (m_spline.m_splinePoints.size() - 1.0f);  
+	float duv_y = 1.0f / (m_spline.m_controlPoints.size() - 1.0f);  
 
 	//std::cout << "duv_x: " << duv_x << " | duv_y: " << duv_y << std::endl;
 	
 	// Strech sin/cos function
 	float stretchInY = 0.05f;
 	float stretchInX = 1.5f;
+
+	float minRadius = 0.5f;
+	float maxRadius = 1.2f;
+	float deltaRadius = maxRadius - minRadius;
 	
+
 	// Calc all vertices
-	for (int i=0; i<m_spline.m_splinePoints.size(); i++)
+	for (int i=0; i<m_spline.m_controlPoints.size(); i++)
 	{
 		Eigen::Matrix3f basis;
 		basis.col(0) = normals[i];
@@ -59,10 +64,13 @@ void RodSurface::GenerateRandomSurface()
 		{
 			// 1 Vertex
 			Vertex v;
-			//v.normal = basis * m_circle.m_circlePoints[j];
-			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
 			v.normal = basis * m_circle.m_circlePoints[j];
-			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
+			v.normal = v.normal	* radius;
+			m_controlRadi.push_back(radius);
+			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
+			//v.normal = basis * m_circle.m_circlePoints[j];
+			//v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * stretchInX);
 			
 			//v.normal = v.normal	+ v.normal * 0.05 * std::sin(static_cast<float>(i) * 0.1) * std::cos(static_cast<float>(i) * stretchInX);
 			
@@ -71,10 +79,10 @@ void RodSurface::GenerateRandomSurface()
 			
 			//v.normal = v.normal	+ (v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX)) + (v.normal * 0.05 * std::cos(static_cast<float>(i) * 0.7f));
 
-			v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
-			v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * 0.02f);
+			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
+			//v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * 0.02f);
 
-			v.position = v.normal + m_spline.m_splinePoints[i];
+			v.position = v.normal + m_spline.m_controlPoints[i];
 			v.normal.normalize();
 			v.texCoord = Eigen::Vector2f(duv_x * j, duv_y * i);
 
@@ -83,7 +91,7 @@ void RodSurface::GenerateRandomSurface()
 	}
 
 	// Calc indices as quads
-	for (int i=1; i<m_spline.m_splinePoints.size(); i++)
+	for (int i=1; i<m_spline.m_controlPoints.size(); i++)
 	{
 		for (int j=1; j<m_circle.m_circlePoints.size(); j++)
 		{

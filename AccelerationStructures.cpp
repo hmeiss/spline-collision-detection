@@ -374,22 +374,22 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
-		//for (int j=0; j<nCirclePoints; j++)
-		//{
-		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
-		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
-		//}
-		for (int j=1; j<nCirclePoints; j++)
+		for (int j=0; j<nCirclePoints; j++)
 		{
-			//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
-			//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
-
-			BilinearSurface::BilinearInterpolate(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position,
-				rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position,
-				rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j-1].position,
-				rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position,
-				100.0f, 100.0f, nodes[i].splinePoints);
+			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+			nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
 		}
+		//for (int j=1; j<nCirclePoints; j++)
+		//{
+		//	//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+		//	//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
+
+		//	BilinearSurface::BilinearInterpolate(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j-1].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position,
+		//		100.0f, 100.0f, nodes[i].splinePoints);
+		//}
 
 		leaves.push_back(&nodes[i]);
 	}

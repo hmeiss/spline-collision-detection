@@ -578,7 +578,7 @@ struct Example4
 		colon.m_spline.m_nSegments = 10;
 
 		//colon.m_spline.InterpolateSpline();
-		colon.m_spline.m_splinePoints = colon.m_spline.m_controlPoints;
+		//colon.m_spline.m_splinePoints = colon.m_spline.m_controlPoints;
 		std::cout << colon.m_spline.m_splinePoints.size() << std::endl;
 		colon.GenerateRandomSurface();
 

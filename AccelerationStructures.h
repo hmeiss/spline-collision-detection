@@ -48,7 +48,9 @@ struct Node
 	Sphere bv;
 	std::vector<Eigen::Vector3f> controlPoints;
 	std::vector<Eigen::Vector3f> splinePoints;
+	float r0,r1;
 	float radiusRod;
+
 	RodSurface* rodSurface;
 	
 	//CatmullRom* object;
