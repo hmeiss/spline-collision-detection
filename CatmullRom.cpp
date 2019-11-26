@@ -162,7 +162,7 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 	//Eigen::Vector3f* points = new Eigen::Vector3f[nSegments];
 	//int i = 0;
 	//for (float t=t1; t<t2; t+=delta)
-	for (float t=0; t<1; t+=delta)
+	for (float t=delta; t<1; t+=delta)
 	{
 		//Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
 		//Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;

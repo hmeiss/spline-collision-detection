@@ -54,13 +54,22 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 {
 	linePoints.clear();
-	float d2 = subRadius * subRadius;
+	//float d2 = subRadius * subRadius;
 	for (auto it=map.begin();it!=map.end();it++)
 	{
-		if (it->second.first < d2)
+		//float d2 = endoRadius - posRadius[it->second.second];
+		auto search = posRadius.find(it->second.second);
+		if (search != posRadius.end())
 		{
+			float d2 = endoRadius - 0.05f;
+			//float d2 = endoRadius - search->second; 
+			d2 = d2 * d2;
+			//if (it->second.first < d2)
+			if (it->second.first > d2)
+			{
 			linePoints.push_back(*(it->first));
 			linePoints.push_back(*(it->second.second));
+			}
 		}
 	}
 	return linePoints;
@@ -374,6 +383,12 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
+		nodes[i].controlRadi[0] = rodSurface.m_controlRadi[i];
+		nodes[i].controlRadi[1] = rodSurface.m_controlRadi[i+1];
+		nodes[i].controlRadi[2] = rodSurface.m_controlRadi[i+2];
+		nodes[i].controlRadi[3] = rodSurface.m_controlRadi[i+3];
+		//nodes[i].spline
+
 		//for (int j=0; j<nCirclePoints; j++)
 		//{
 		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
@@ -406,8 +421,12 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 		if (a->splinePoints.empty())
 			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
 		if (b->splinePoints.empty())
+		{
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
 			// liniar interpolate radius segments, + hash (pos, radius)
+			LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+		}
+		std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
@@ -429,4 +448,19 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 				BVHCollision(a->right, b, result);
 		}
 	}
+}
+
+void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vector3f>& splinePoints,
+		int nSegments, std::unordered_map<Eigen::Vector3f*, float>& posRadius)
+{
+	// linear interpolate
+	float delta = 1.0f / static_cast<float>(nSegments);
+
+	int intervalIndex = 0;
+	for (float t=delta;t<1.0f;t+=delta)
+	{
+		float radius = (1-t) * controlRadi[1] + t * controlRadi[2];
+		posRadius[&(splinePoints[intervalIndex])] = radius;
+	}		
+	std::cout << "called" << std::endl;
 }

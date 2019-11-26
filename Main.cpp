@@ -612,8 +612,22 @@ struct Example4
 		ConstructLeavesCatmullRom(*endo, leavesA);
 		ConstructLeavesBilinearSurface(colon, leavesB);
 
+		//std::cout << leavesB.size() << std::endl;
+
 		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
-		//GenerateSphereFromLeaves(leavesB, leavesMeshB);
+		GenerateSphereFromLeaves(leavesA, leavesMeshB);
+		for (Mesh& sphere : leavesMeshB)
+		{
+			sphere.m_colorID = g_colorID;
+			sphere.m_mvpID = g_mvpID;
+			sphere.m_mvID = g_mvID;
+			sphere.m_normalID = g_normalID;
+			sphere.m_lightID = g_lightID;
+
+			sphere.m_color = Eigen::Vector4f(1,0,0,1);
+			sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+			sphere.Buffer();
+		}
 
 		Node* rootA = BottomUpBVTree(leavesA);
 		Node* rootB = BottomUpBVTree(leavesB);
@@ -696,9 +710,14 @@ struct Example4
 		pShader->UnUse();
 
 		g_shaderManager.Use();
+
 		endo->DrawSpline(g_camera);
 		endo->DrawRod(g_camera);
 		line->Draw(g_camera);
+
+		for (Mesh& m : leavesMeshB)
+			m.Draw(g_camera);	
+
 		g_shaderManager.UnUse();
 	}
 };

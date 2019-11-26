@@ -65,8 +65,9 @@ void RodSurface::GenerateRandomSurface()
 			// 1 Vertex
 			Vertex v;
 			v.normal = basis * m_circle.m_circlePoints[j];
-			float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
-			v.normal = v.normal	* radius;
+			//float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
+			//v.normal = v.normal	* radius;
+			float radius = 0.05f;
 			m_controlRadi.push_back(radius);
 			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
 			//v.normal = basis * m_circle.m_circlePoints[j];
