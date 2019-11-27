@@ -9,16 +9,18 @@ float RandomNumber(float Min, float Max)
 	return ((float(std::rand()) / float(RAND_MAX)) * (Max - Min)) + Min;
 }
 
-void RodSurface::SetRodRadiusSegments(float radius, int nSegments)
+void RodSurface::SetRodRadiusSegments(float minRadius, float maxRadius, int nSegments)
 {
-	m_circle.m_radius = radius;
+	//m_circle.m_radius = radius;
+	m_minRadius = minRadius;
+	m_maxRadius = maxRadius;
 	m_circle.m_nSegments = nSegments;
 	m_circle.InterpolateCircle();
 }
 
 void RodSurface::GenerateRandomSurface()
 {
-	std::srand(std::time(nullptr));
+	//std::srand(std::time(nullptr));
 
 	//std::vector<Eigen::Vector3f> tangents(m_spline.m_splinePoints.size());
 	size_t size = m_spline.m_controlPoints.size();
@@ -48,9 +50,12 @@ void RodSurface::GenerateRandomSurface()
 	float stretchInY = 0.05f;
 	float stretchInX = 1.5f;
 
-	float minRadius = 0.5f;
-	float maxRadius = 1.2f;
-	float deltaRadius = maxRadius - minRadius;
+	//m_minRadius = 0.025f;
+	//m_maxRadius = 0.05f;
+	m_controlRadi.clear();
+	m_controlRadi.reserve(m_spline.m_controlPoints.size());
+	//std::cout << m_minRadius << std::endl;
+	float deltaRadius = m_maxRadius - m_minRadius;
 	
 
 	// Calc all vertices
@@ -64,10 +69,12 @@ void RodSurface::GenerateRandomSurface()
 		{
 			// 1 Vertex
 			Vertex v;
-			v.normal = basis * m_circle.m_circlePoints[j];
-			//float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
-			//v.normal = v.normal	* radius;
-			float radius = 0.05f;
+			v.normal = basis * m_circle.m_circlePoints[j]; // 0.05f circle
+			//std::cout << v.normal.norm() << std::endl;
+			float radius = m_minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
+			v.normal = v.normal	* radius; // 0.05f * radius;
+			//std::cout << v.normal.norm() << std::endl;
+			//float radius = 0.05f;
 			m_controlRadi.push_back(radius);
 			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
 			//v.normal = basis * m_circle.m_circlePoints[j];

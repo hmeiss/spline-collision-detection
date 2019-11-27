@@ -57,22 +57,48 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 	//float d2 = subRadius * subRadius;
 	for (auto it=map.begin();it!=map.end();it++)
 	{
-		//float d2 = endoRadius - posRadius[it->second.second];
-		auto search = posRadius.find(it->second.second);
-		if (search != posRadius.end())
+		float d2 = endoRadius - posRadius[it->second.second];
+		//std::cout << "found" << std::endl;
+		//float d2 = endoRadius - 0.05f;
+		//float d2 = endoRadius - search->second; 
+		d2 = d2 * d2;
+		//if (it->second.first < d2)
+		if (it->second.first > d2)
 		{
-			float d2 = endoRadius - 0.05f;
-			//float d2 = endoRadius - search->second; 
-			d2 = d2 * d2;
-			//if (it->second.first < d2)
-			if (it->second.first > d2)
-			{
 			linePoints.push_back(*(it->first));
 			linePoints.push_back(*(it->second.second));
-			}
 		}
+		//else
+		//	std::cout << "not found" << std::endl;
 	}
+	//std::cout << "map size: " << map.size() << std::endl;
+	//std::cout << "d2: " << endoRadius << std::endl;
 	return linePoints;
+	//
+	//
+	//linePoints.clear();
+	////float d2 = subRadius * subRadius;
+	//for (auto it=map.begin();it!=map.end();it++)
+	//{
+	//	//float d2 = endoRadius - posRadius[it->second.second];
+	//	auto search = posRadius.find(it->second.second);
+	//	if (search != posRadius.end())
+	//	{
+	//		//std::cout << search->second << std::endl;
+	//		//float d2 = endoRadius - 0.05f;
+	//		float d2 = endoRadius - search->second; 
+	//		d2 = d2 * d2;
+	//		//if (it->second.first < d2)
+	//		if (it->second.first > d2)
+	//		{
+	//			linePoints.push_back(*(it->first));
+	//			linePoints.push_back(*(it->second.second));
+	//		}
+	//	}
+	//	else
+	//		std::cout << "not found" << std::endl;
+	//}
+	//return linePoints;
 }
 
 //void CollisionResult::FilterCollisionPoints()
@@ -426,7 +452,7 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 			// liniar interpolate radius segments, + hash (pos, radius)
 			LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
 		}
-		std::cout << "called" << std::endl;
+		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
@@ -436,16 +462,16 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 		if (a->type == LEAF)
 		{
 			//if (b->left != NULL)
-				BVHCollision(a, b->left, result);
+				BVHCollisionBilinearSurface(a, b->left, result);
 			//if (b->right != NULL)
-				BVHCollision(a, b->right, result);
+				BVHCollisionBilinearSurface(a, b->right, result);
 		}
 		else
 		{
 			//if (a->left != NULL)
-				BVHCollision(a->left, b, result);
+				BVHCollisionBilinearSurface(a->left, b, result);
 			//if (a->right != NULL)
-				BVHCollision(a->right, b, result);
+				BVHCollisionBilinearSurface(a->right, b, result);
 		}
 	}
 }
@@ -461,6 +487,7 @@ void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vecto
 	{
 		float radius = (1-t) * controlRadi[1] + t * controlRadi[2];
 		posRadius[&(splinePoints[intervalIndex])] = radius;
+		++intervalIndex;
 	}		
-	std::cout << "called" << std::endl;
+	//std::cout << intervalIndex << std::endl;
 }

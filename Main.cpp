@@ -520,7 +520,7 @@ struct Example4
 	std::vector<Mesh> leavesMeshA, leavesMeshB;
 	CollisionResult r;
 	Line* line;
-	std::vector<Mesh> spheresA, spheresB;
+	std::vector<Mesh> spheres;
 
 	Mesh s;
 
@@ -584,13 +584,13 @@ struct Example4
 		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_spline.m_controlPoints);
 		AddFirstAndLastControlPoint(colon.m_spline.m_controlPoints);
 
-		colon.SetRodRadiusSegments(0.05f, 30);
+		colon.SetRodRadiusSegments(0.025f, 0.05f, 30);
 		colon.m_spline.m_alpha = 1.0f;
 		colon.m_spline.m_nSegments = 10;
 
 		//colon.m_spline.InterpolateSpline();
 		//colon.m_spline.m_splinePoints = colon.m_spline.m_controlPoints;
-		std::cout << colon.m_spline.m_splinePoints.size() << std::endl;
+		//std::cout << colon.m_spline.m_splinePoints.size() << std::endl;
 		colon.GenerateRandomSurface();
 
 		colon.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
@@ -625,33 +625,21 @@ struct Example4
 
 		//std::cout << leavesB.size() << std::endl;
 
-		GenerateSphereFromLeaves(leavesA, leavesMeshA);
-		GenerateSphereFromLeaves(leavesB, leavesMeshB);
+		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
+		//GenerateSphereFromLeaves(leavesB, leavesMeshB);
 
-		for (Mesh& sphere : leavesMeshB)
-		{
-			sphere.m_color = Eigen::Vector4f(1,0,0,1);
-			sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
-			sphere.Buffer();
-		}
-
-
-		//s.m_vertices = { {Eigen::Vector3f(0,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0,0)},
-		//	{	Eigen::Vector3f(1,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0)},
-		//	{	Eigen::Vector3f(0.5,0.5,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0.5)} };
-		//s.m_indices = {0,1,2};
-		//GenerateSphereMesh(s, 2.0f, 20, 20);
-
-		//s.m_model = Eigen::Affine3f::Identity();
-		//s.m_color = Eigen::Vector4f(1,0,0,1);
-		//s.Buffer();
-		//std::cout << s.m_vertices.size() << std::endl;
+		//for (Mesh& sphere : leavesMeshB)
+		//{
+		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		//	sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+		//	sphere.Buffer();
+		//}
 
 
 		Node* rootA = BottomUpBVTree(leavesA);
 		Node* rootB = BottomUpBVTree(leavesB);
 		BVHCollisionBilinearSurface(rootA, rootB, r);
-		r.subRadius = endo->m_radiusRod;
+		r.endoRadius = endo->m_radiusRod;
 		r.CalcCollisionPointsBilinear();
 		auto end = std::chrono::high_resolution_clock::now();
 		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
@@ -663,6 +651,15 @@ struct Example4
 		line->m_colorID = g_colorID;
 		line->m_mvpID = g_mvpID;
 		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+
+		//GenerateSphereFromTree(rootB, spheres);
+		//for (Mesh& sphere : spheres)
+		//{
+		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		//	sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+		//	sphere.Buffer();
+		//}
 	}
 
 	void Draw(float dt)
@@ -734,13 +731,11 @@ struct Example4
 		endo->DrawRod(g_camera);
 		line->Draw(g_camera);
 
-		//for (Mesh& m : leavesMeshB)
-		//	m.Draw(g_camera);	
-
 		g_shaderManager.UnUse();
 
 		meshShader.Use();
-		for (Mesh& s : leavesMeshB)
+		//for (Mesh& s : leavesMeshB)
+		for (Mesh& s : spheres)
 		{
 			Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
 			meshShader.SetUniform("ModelViewProjection", mvp);
