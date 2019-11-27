@@ -30,7 +30,7 @@ public:
 
 	GLenum m_primitiveMode = GL_TRIANGLES;
 
-	unsigned int m_vertexBufferSize;
+	unsigned int m_vertexBufferSize {0};
 
 	//Mesh();
 	void Buffer();

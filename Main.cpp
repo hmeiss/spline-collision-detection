@@ -511,6 +511,7 @@ struct Example4
 	ShaderManager tessShader;
 	ShaderManager colonFlashlight;
 	ShaderManager* pShader;
+	ShaderManager meshShader;
 
 
 	CatmullRom* endo;
@@ -520,6 +521,8 @@ struct Example4
 	CollisionResult r;
 	Line* line;
 	std::vector<Mesh> spheresA, spheresB;
+
+	Mesh s;
 
 
 	Example4()
@@ -551,6 +554,14 @@ struct Example4
 		colonFlashlight.AddAttribute("inVertex");
 		colonFlashlight.AddAttribute("inNormal");
 		colonFlashlight.LinkShaders();
+
+
+		meshShader.CompileShader("shader/Object.vert", GLSLShader::VERTEX); 
+		meshShader.CompileShader("shader/Object.frag", GLSLShader::FRAGMENT);
+		meshShader.AddAttribute("inVertex");
+		meshShader.AddAttribute("inNormal");
+		//meshShader.AddAttribute("inTexCoord");
+		meshShader.LinkShaders();
 
 		//pShader = &tessShader;
 
@@ -614,20 +625,28 @@ struct Example4
 
 		//std::cout << leavesB.size() << std::endl;
 
-		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
-		GenerateSphereFromLeaves(leavesA, leavesMeshB);
+		GenerateSphereFromLeaves(leavesA, leavesMeshA);
+		GenerateSphereFromLeaves(leavesB, leavesMeshB);
+
 		for (Mesh& sphere : leavesMeshB)
 		{
-			sphere.m_colorID = g_colorID;
-			sphere.m_mvpID = g_mvpID;
-			sphere.m_mvID = g_mvID;
-			sphere.m_normalID = g_normalID;
-			sphere.m_lightID = g_lightID;
-
 			sphere.m_color = Eigen::Vector4f(1,0,0,1);
 			sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
 			sphere.Buffer();
 		}
+
+
+		//s.m_vertices = { {Eigen::Vector3f(0,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0,0)},
+		//	{	Eigen::Vector3f(1,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0)},
+		//	{	Eigen::Vector3f(0.5,0.5,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0.5)} };
+		//s.m_indices = {0,1,2};
+		//GenerateSphereMesh(s, 2.0f, 20, 20);
+
+		//s.m_model = Eigen::Affine3f::Identity();
+		//s.m_color = Eigen::Vector4f(1,0,0,1);
+		//s.Buffer();
+		//std::cout << s.m_vertices.size() << std::endl;
+
 
 		Node* rootA = BottomUpBVTree(leavesA);
 		Node* rootB = BottomUpBVTree(leavesB);
@@ -715,10 +734,48 @@ struct Example4
 		endo->DrawRod(g_camera);
 		line->Draw(g_camera);
 
-		for (Mesh& m : leavesMeshB)
-			m.Draw(g_camera);	
+		//for (Mesh& m : leavesMeshB)
+		//	m.Draw(g_camera);	
 
 		g_shaderManager.UnUse();
+
+		meshShader.Use();
+		for (Mesh& s : leavesMeshB)
+		{
+			Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+			meshShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+			meshShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			meshShader.SetUniform("NormalMatrix", normalMatrix);
+			meshShader.SetUniform("ObjectColor", s.m_color);
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			meshShader.SetUniform("ObjectColors", lightEye);
+			s.Draw(g_camera);
+		}
+		meshShader.UnUse();
+
+
+		//g_shaderManager.Use();
+		//Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvpID, 1, GL_FALSE, mvp.data());
+		//Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvID, 1, GL_FALSE, modelview.data());
+		//Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+		//glUniformMatrix4fv(s.m_normalID, 1, GL_FALSE, normalMatrix.data());
+
+		//glUniform4fv(s.m_colorID, 1, s.m_color.data());
+
+		//Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+		//Eigen::Vector4f l = g_camera.view * lightPos;
+		////Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+		//Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+		//glUniform3fv(s.m_lightID, 1, lightEye.data());
+		//s.Draw(g_camera);
+		//g_shaderManager.UnUse();
+		
 	}
 };
 
@@ -835,6 +892,22 @@ int main(int argc, char *argv[])
 	//Example2 example2;
 	//Example3 example3;
 	Example4 example4;
+	
+	//Mesh s;
+	//s.m_vertices = { {Eigen::Vector3f(0,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0,0)},
+	//	{	Eigen::Vector3f(1,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0)},
+	//	{	Eigen::Vector3f(0.5,0.5,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0.5,0.5)} };
+	//s.m_indices = {0,1,2};
+	////GenerateSphereMesh(s, 2.0f, 20, 20);
+	//s.m_colorID = g_colorID;
+	//s.m_mvpID = g_mvpID;
+	//s.m_mvID = g_mvID;
+	//s.m_normalID = g_normalID;
+	//s.m_lightID = g_lightID;
+
+	//s.m_model = Eigen::Affine3f::Identity();
+	//s.m_color = Eigen::Vector4f(1,0,0,1);
+	//s.Buffer();
 
 	float dt = 0.0f;
   // Main display routine
@@ -861,6 +934,23 @@ int main(int argc, char *argv[])
 		//example2.Draw(dt);
 		//example3.Draw(dt);
 		example4.Draw(dt);
+
+
+		//Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvpID, 1, GL_FALSE, mvp.data());
+		//Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvID, 1, GL_FALSE, modelview.data());
+		//Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+		//glUniformMatrix4fv(s.m_normalID, 1, GL_FALSE, normalMatrix.data());
+
+		//glUniform4fv(s.m_colorID, 1, s.m_color.data());
+
+		//Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+		//Eigen::Vector4f l = g_camera.view * lightPos;
+		////Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+		//Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+		//glUniform3fv(s.m_lightID, 1, lightEye.data());
+		//s.Draw(g_camera);
 
 		//g_shaderManager.UnUse();
 

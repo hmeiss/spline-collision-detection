@@ -273,7 +273,7 @@ void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& mesh
 		meshes.push_back(tmp);
 		Mesh& mesh = meshes.back();
 		mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
-		//mesh.m_model = Eigen::Translation3f(3,0,0);
+		//mesh.m_model = Eigen::Translation3f(5,0,0);
 		GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
 	}
 }

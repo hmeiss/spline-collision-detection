@@ -54,28 +54,28 @@ void Line::Buffer()
 
 void Line::CreateBuffer()
 {
-		unsigned int vertexBufferSize = m_vertices.size() * sizeof(Eigen::Vector3f);
+	unsigned int vertexBufferSize = m_vertices.size() * sizeof(Eigen::Vector3f);
 
-		glGenVertexArrays(1, &m_VAO);
-		glGenBuffers(1, &m_VBO);
-		glBindVertexArray(m_VAO);
+	glGenVertexArrays(1, &m_VAO);
+	glGenBuffers(1, &m_VBO);
+	glBindVertexArray(m_VAO);
 
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-		glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].data(), GL_DYNAMIC_DRAW);
-		// vertex position
-		glEnableVertexAttribArray(0);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector3f), (GLvoid*)0);
-		// vertex normal
-		//glEnableVertexAttribArray(1);
-		//glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
-		//// vertex texture coords
-		//glEnableVertexAttribArray(2);
-		//glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+	glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+	glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].data(), GL_DYNAMIC_DRAW);
+	// vertex position
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Eigen::Vector3f), (GLvoid*)0);
+	// vertex normal
+	//glEnableVertexAttribArray(1);
+	//glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+	//// vertex texture coords
+	//glEnableVertexAttribArray(2);
+	//glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
 
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
 
-		m_vertexBufferSize = vertexBufferSize;
+	m_vertexBufferSize = vertexBufferSize;
 }
 
 void Line::Draw(Camera& camera)
@@ -128,31 +128,31 @@ void Mesh::Buffer()
 
 void Mesh::CreateBuffer()
 {
-		unsigned int vertexBufferSize = m_vertices.size() * sizeof(Vertex);
+	unsigned int vertexBufferSize = m_vertices.size() * sizeof(Vertex);
 
-		glGenVertexArrays(1, &m_VAO);
-		glGenBuffers(2, m_VBOs);
-		glBindVertexArray(m_VAO);
+	glGenVertexArrays(1, &m_VAO);
+	glGenBuffers(2, m_VBOs);
+	glBindVertexArray(m_VAO);
 
-		glBindBuffer(GL_ARRAY_BUFFER, m_VBOs[0]);
-		glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].position.data(), GL_DYNAMIC_DRAW);
-		// vertex position
-		glEnableVertexAttribArray(0);
-		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
-		// vertex normal
-		glEnableVertexAttribArray(1);
-		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
-		// vertex texture coords
-		glEnableVertexAttribArray(2);
-		glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
+	glBindBuffer(GL_ARRAY_BUFFER, m_VBOs[0]);
+	glBufferData(GL_ARRAY_BUFFER, vertexBufferSize, m_vertices[0].position.data(), GL_DYNAMIC_DRAW);
+	// vertex position
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)0);
+	// vertex normal
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, normal));
+	// vertex texture coords
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (GLvoid*)offsetof(Vertex, texCoord));
 
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_VBOs[1]);
-		glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_indices.size(), m_indices.data(), GL_DYNAMIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_VBOs[1]);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned int) * m_indices.size(), m_indices.data(), GL_DYNAMIC_DRAW);
 
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
 
-		m_vertexBufferSize = vertexBufferSize;
+	m_vertexBufferSize = vertexBufferSize;
 }
 
 void Mesh::Draw(Camera& camera)
@@ -180,8 +180,9 @@ void Mesh::Draw(Camera& camera)
 
 void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCount)
 {
-	std::vector<Vertex> vertices;
-	vertices.reserve(sectorCount * stackCount * 2 * 3);
+	//std::vector<Vertex> vertices;
+	//vertices.reserve(sectorCount * stackCount * 2 * 3);
+	mesh.m_vertices.reserve(sectorCount * stackCount * 2 * 3);
 	float x, y, z, xy;                              // vertex position
 	float nx, ny, nz, lengthInv = 1.0f / radius;    // vertex normal
 	float s, t;                                     // vertex texCoord
@@ -225,13 +226,13 @@ void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCoun
 			vertex.texCoord[0] = s;
 			vertex.texCoord[1] = t;
 
-			vertices.push_back(vertex);	
+			mesh.m_vertices.push_back(vertex);	
 		}
 	}
 
 	// generate CCW index list of sphere triangles
 	//std::vector<int> indices;
-	int k1, k2;
+	unsigned int k1, k2;
 	for(int i = 0; i < stackCount; ++i)
 	{
 		k1 = i * (sectorCount + 1);     // beginning of current stack
@@ -243,17 +244,23 @@ void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCoun
 			// k1 => k2 => k1+1
 			if(i != 0)
 			{
-				mesh.m_vertices.push_back(vertices[k1]);
-				mesh.m_vertices.push_back(vertices[k2]);
-				mesh.m_vertices.push_back(vertices[k1 + 1]);
+				//mesh.m_vertices.push_back(vertices[k1]);
+				//mesh.m_vertices.push_back(vertices[k2]);
+				//mesh.m_vertices.push_back(vertices[k1 + 1]);
+				mesh.m_indices.push_back(k1);
+				mesh.m_indices.push_back(k2);
+				mesh.m_indices.push_back(k1 + 1);
 			}
 
 			// k1+1 => k2 => k2+1
 			if(i != (stackCount-1))
 			{
-				mesh.m_vertices.push_back(vertices[k1 + 1]);
-				mesh.m_vertices.push_back(vertices[k2]);
-				mesh.m_vertices.push_back(vertices[k2 + 1]);
+				//mesh.m_vertices.push_back(vertices[k1 + 1]);
+				//mesh.m_vertices.push_back(vertices[k2]);
+				//mesh.m_vertices.push_back(vertices[k2 + 1]);
+				mesh.m_indices.push_back(k1 + 1);
+				mesh.m_indices.push_back(k2);
+				mesh.m_indices.push_back(k2 + 1);
 			}
 		}
 	}
