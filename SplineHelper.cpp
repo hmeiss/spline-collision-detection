@@ -3,6 +3,20 @@
 #include <fstream>
 #include <sstream>
 
+void GenerateControlRadii(const float minRadius, const float maxRadius,
+		const unsigned int circleSegments, SplineModel& splineModel)
+{
+	splineModel.controlRadii.resize(splineModel.controlPoints.size());
+	const float deltaRadius = maxRadius - minRadius;
+	for (int i=0; i<splineModel.controlPoints.size(); i++)
+	{
+		for (int j=0; j<circleSegments; j++)
+		{
+			float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
+			splineModel.controlRadii[i].push_back(radius);
+		}
+	}
+}
 
 void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vector3f>& pointsOut)
 {
