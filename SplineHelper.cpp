@@ -10,9 +10,9 @@ void GenerateControlRadii(const float minRadius, const float maxRadius,
 	const float deltaRadius = maxRadius - minRadius;
 	for (int i=0; i<splineModel.controlPoints.size(); i++)
 	{
+		const float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
 		for (int j=0; j<circleSegments; j++)
 		{
-			float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
 			splineModel.controlRadii[i].push_back(radius);
 		}
 	}

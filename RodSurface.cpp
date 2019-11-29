@@ -9,11 +9,8 @@ float RandomNumber(float Min, float Max)
 	return ((float(std::rand()) / float(RAND_MAX)) * (Max - Min)) + Min;
 }
 
-void RodSurface::SetRodRadiusSegments(float minRadius, float maxRadius, int nSegments)
+void RodSurface::SetRodCircleSegments(const int nSegments)
 {
-	//m_circle.m_radius = radius;
-	m_minRadius = minRadius;
-	m_maxRadius = maxRadius;
 	m_circle.m_nSegments = nSegments;
 	m_circle.InterpolateCircle();
 }
@@ -46,18 +43,13 @@ void RodSurface::GenerateRandomSurface()
 
 	//std::cout << "duv_x: " << duv_x << " | duv_y: " << duv_y << std::endl;
 	
-	// Strech sin/cos function
-	float stretchInY = 0.05f;
-	float stretchInX = 1.5f;
 
-	//m_minRadius = 0.025f;
-	//m_maxRadius = 0.05f;
 	m_controlRadi.clear();
 	m_controlRadi.reserve(m_spline.m_controlPoints.size());
-	//std::cout << m_minRadius << std::endl;
 	float deltaRadius = m_maxRadius - m_minRadius;
 	
 
+	const size_t nCircleSegments = m_splineModel.controlRadii[0].size();
 	// Calc all vertices
 	for (int i=0; i<m_spline.m_controlPoints.size(); i++)
 	{
@@ -65,30 +57,15 @@ void RodSurface::GenerateRandomSurface()
 		basis.col(0) = normals[i];
 		basis.col(1) = tangents[i];
 		basis.col(2) = bi[i];
-		for (int j=0; j<m_circle.m_circlePoints.size(); j++)
+		for (int j=0; j<nCircleSegments + 1; j++)
 		{
 			// 1 Vertex
 			Vertex v;
 			v.normal = basis * m_circle.m_circlePoints[j]; // 0.05f circle
-			//std::cout << v.normal.norm() << std::endl;
-			float radius = m_minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
-			v.normal = v.normal	* radius; // 0.05f * radius;
-			//std::cout << v.normal.norm() << std::endl;
-			//float radius = 0.05f;
-			m_controlRadi.push_back(radius);
-			//v.normal = basis * m_circle.m_circlePoints[j] * RandomNumber(0.9f, 1.0f);
-			//v.normal = basis * m_circle.m_circlePoints[j];
-			//v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * stretchInX);
-			
-			//v.normal = v.normal	+ v.normal * 0.05 * std::sin(static_cast<float>(i) * 0.1) * std::cos(static_cast<float>(i) * stretchInX);
-			
-			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
-			//v.normal = v.normal	+ v.normal * 0.1 * std::cos(static_cast<float>(i) * 0.5f);
-			
-			//v.normal = v.normal	+ (v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX)) + (v.normal * 0.05 * std::cos(static_cast<float>(i) * 0.7f));
-
-			//v.normal = v.normal	+ v.normal * stretchInY * std::cos(static_cast<float>(i) * stretchInX);
-			//v.normal = v.normal	+ v.normal * 0.3 * std::cos(static_cast<float>(i) * 0.02f);
+			if (j < nCircleSegments)
+				v.normal = v.normal	* m_splineModel.controlRadii[i][j]; // 0.05f * radius;
+			else
+				v.normal = v.normal	* m_splineModel.controlRadii[i][0]; // 0.05f * radius;
 
 			v.position = v.normal + m_spline.m_controlPoints[i];
 			v.normal.normalize();

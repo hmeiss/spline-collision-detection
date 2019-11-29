@@ -14,8 +14,9 @@ public:
 	std::vector<float> m_controlRadi;
 	float m_minRadius;// = 0.025f;
 	float m_maxRadius;// = 0.05f;
+	SplineModel m_splineModel;
 	
-	void SetRodRadiusSegments(float minRadius, float maxRadius, int nSegments);
+	void SetRodCircleSegments(const int nSegments);
 	void GenerateRandomSurface();
 	unsigned int AddUniqueElement(std::vector<Vertex>& vertices,
 		Vertex& e);

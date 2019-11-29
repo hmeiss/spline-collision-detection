@@ -581,10 +581,12 @@ struct Example4
 		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
 
-		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_spline.m_controlPoints);
-		AddFirstAndLastControlPoint(colon.m_spline.m_controlPoints);
+		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_splineModel.controlPoints);
+		AddFirstAndLastControlPoint(colon.m_splineModel.controlPoints);
+		GenerateControlRadii(0.025f, 0.05f, 32, colon.m_splineModel);
+		colon.m_spline.m_controlPoints = colon.m_splineModel.controlPoints;
 
-		colon.SetRodRadiusSegments(0.025f, 0.05f, 30);
+		colon.SetRodCircleSegments(32);
 		colon.m_spline.m_alpha = 1.0f;
 		colon.m_spline.m_nSegments = 10;
 

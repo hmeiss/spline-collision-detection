@@ -409,10 +409,14 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
-		nodes[i].controlRadi[0] = rodSurface.m_controlRadi[i];
-		nodes[i].controlRadi[1] = rodSurface.m_controlRadi[i+1];
-		nodes[i].controlRadi[2] = rodSurface.m_controlRadi[i+2];
-		nodes[i].controlRadi[3] = rodSurface.m_controlRadi[i+3];
+		//nodes[i].controlRadi[0] = rodSurface.m_controlRadi[i];
+		//nodes[i].controlRadi[1] = rodSurface.m_controlRadi[i+1];
+		//nodes[i].controlRadi[2] = rodSurface.m_controlRadi[i+2];
+		//nodes[i].controlRadi[3] = rodSurface.m_controlRadi[i+3];
+		nodes[i].controlRadi[0] = rodSurface.m_splineModel.controlRadii[i][0];
+		nodes[i].controlRadi[1] = rodSurface.m_splineModel.controlRadii[i+1][0];
+		nodes[i].controlRadi[2] = rodSurface.m_splineModel.controlRadii[i+2][0];
+		nodes[i].controlRadi[3] = rodSurface.m_splineModel.controlRadii[i+3][0];
 		//nodes[i].spline
 
 		//for (int j=0; j<nCirclePoints; j++)
