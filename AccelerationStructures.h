@@ -67,6 +67,7 @@ struct CollisionResult
 	float endoRadius;
 
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
+	std::vector<Eigen::Vector3f>& CalcCollisionPointsCircle();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsBilinear();
 };
 
@@ -79,12 +80,15 @@ void BVHCollision(Node* a, Node* b, CollisionResult& result);
 void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes);
 void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes);
 
-// Spline (catmull) - Bilinear surface
-void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
-void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
+// Spline (catmull) - Circle surface
+void ConstructLeavesCircleSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
+void BVHCollisionCircleSurface(Node* a, Node* b, CollisionResult& result);
 void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vector3f>& splinePoints,
 		int nSegments, std::unordered_map<Eigen::Vector3f*, float>& posRadius);
 
+// Spline (catmull) - Bilinear surface
+void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
+void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
 void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);

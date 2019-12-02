@@ -15,6 +15,8 @@ struct SplineModel
 
 void GenerateControlRadii(const float minRadius, const float maxRadius,
 		const unsigned int circleSegments, SplineModel& splineModel);
+void GenerateControlRadiiXY(const float minRadius, const float maxRadius,
+		const unsigned int circleSegments, SplineModel& splineModel);
 
 void CalcGradient(std::vector<Eigen::Vector3f>& pointsIn, std::vector<Eigen::Vector3f>& pointsOut);
 void ParallelTransportAlgorithm(std::vector<Eigen::Vector3f>& tangents,
@@ -22,5 +24,6 @@ void ParallelTransportAlgorithm(std::vector<Eigen::Vector3f>& tangents,
 void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>& controlPoints);
 void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints);
 
+float RandomNumber(float Min, float Max);
 
 #endif

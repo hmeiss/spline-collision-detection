@@ -1,13 +1,8 @@
 #include "RodSurface.h"
 #include "SplineHelper.h"
 #include <cstdlib>
-#include <ctime>
 #include <iostream>
 
-float RandomNumber(float Min, float Max)
-{
-	return ((float(std::rand()) / float(RAND_MAX)) * (Max - Min)) + Min;
-}
 
 void RodSurface::SetRodCircleSegments(const int nSegments)
 {
@@ -18,6 +13,11 @@ void RodSurface::SetRodCircleSegments(const int nSegments)
 void RodSurface::GenerateRandomSurface()
 {
 	//std::srand(std::time(nullptr));
+	//std::srand(1338);
+	//int random_variable = std::rand();
+	//std::cout << random_variable << std::endl;
+	//std::cout << std::rand() << std::endl;
+	//RandomNumber();
 
 	//std::vector<Eigen::Vector3f> tangents(m_spline.m_splinePoints.size());
 	size_t size = m_spline.m_controlPoints.size();

@@ -51,10 +51,11 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 	return linePoints;
 }
 
-std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
+std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsCircle()
 {
 	linePoints.clear();
 	//float d2 = subRadius * subRadius;
+	// iterate Endo->Colon points
 	for (auto it=map.begin();it!=map.end();it++)
 	{
 		float d2 = endoRadius - posRadius[it->second.second];
@@ -74,31 +75,32 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 	//std::cout << "map size: " << map.size() << std::endl;
 	//std::cout << "d2: " << endoRadius << std::endl;
 	return linePoints;
-	//
-	//
-	//linePoints.clear();
-	////float d2 = subRadius * subRadius;
-	//for (auto it=map.begin();it!=map.end();it++)
-	//{
-	//	//float d2 = endoRadius - posRadius[it->second.second];
-	//	auto search = posRadius.find(it->second.second);
-	//	if (search != posRadius.end())
-	//	{
-	//		//std::cout << search->second << std::endl;
-	//		//float d2 = endoRadius - 0.05f;
-	//		float d2 = endoRadius - search->second; 
-	//		d2 = d2 * d2;
-	//		//if (it->second.first < d2)
-	//		if (it->second.first > d2)
-	//		{
-	//			linePoints.push_back(*(it->first));
-	//			linePoints.push_back(*(it->second.second));
-	//		}
-	//	}
-	//	else
-	//		std::cout << "not found" << std::endl;
-	//}
-	//return linePoints;
+}
+
+std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
+{
+	linePoints.clear();
+	//float d2 = subRadius * subRadius;
+	// iterate Endo->Colon points
+	for (auto it=map.begin();it!=map.end();it++)
+	{
+		float d2 = endoRadius - posRadius[it->second.second];
+		//std::cout << "found" << std::endl;
+		//float d2 = endoRadius - 0.05f;
+		//float d2 = endoRadius - search->second; 
+		d2 = d2 * d2;
+		//if (it->second.first < d2)
+		if (it->second.first > d2)
+		{
+			linePoints.push_back(*(it->first));
+			linePoints.push_back(*(it->second.second));
+		}
+		//else
+		//	std::cout << "not found" << std::endl;
+	}
+	//std::cout << "map size: " << map.size() << std::endl;
+	//std::cout << "d2: " << endoRadius << std::endl;
+	return linePoints;
 }
 
 //void CollisionResult::FilterCollisionPoints()
@@ -373,6 +375,71 @@ void RitterSphere(Sphere &s, std::vector<Eigen::Vector3f>& pt)
 }
 
 
+void ConstructLeavesCircleSurface(RodSurface& rodSurface, std::vector<Node*>& leaves)
+{
+	Node* nodes = new Node[rodSurface.m_spline.m_controlPoints.size() - 3];
+
+	int nCirclePoints = rodSurface.m_circle.m_circlePoints.size();
+
+	for (int i=0; i<rodSurface.m_spline.m_controlPoints.size()-3; i++)
+	{
+		Eigen::Vector3f p0,p1,p2,p3;
+		//p0 = spline.m_model * spline.m_controlPoints[i];
+		//p1 = spline.m_model * spline.m_controlPoints[i+1];
+		//p2 = spline.m_model * spline.m_controlPoints[i+2];
+		//p3 = spline.m_model * spline.m_controlPoints[i+3];
+		p0 = rodSurface.m_spline.m_controlPoints[i];
+		p1 = rodSurface.m_spline.m_controlPoints[i+1];
+		p2 = rodSurface.m_spline.m_controlPoints[i+2];
+		p3 = rodSurface.m_spline.m_controlPoints[i+3];
+
+		nodes[i].controlPoints.push_back(p0);
+		nodes[i].controlPoints.push_back(p1);
+		nodes[i].controlPoints.push_back(p2);
+		nodes[i].controlPoints.push_back(p3);
+		//nodes[i].radiusRod = spline.m_radiusRod;
+		nodes[i].radiusRod = 0;
+
+		nodes[i].type = LEAF;
+		nodes[i].left = NULL;
+		nodes[i].right = NULL;
+
+		Eigen::Vector3f h = (p2-p1) * 0.5;
+		nodes[i].bv.pos = h + p1;
+		//nodes[i].bv.pos = (p1+p2) * 0.5;
+		nodes[i].bv.r = h.norm();
+
+		// tmp/quick solution
+		nodes[i].rodSurface = &rodSurface;
+		nodes[i].controlRadi[0] = rodSurface.m_splineModel.controlRadii[i][0];
+		nodes[i].controlRadi[1] = rodSurface.m_splineModel.controlRadii[i+1][0];
+		nodes[i].controlRadi[2] = rodSurface.m_splineModel.controlRadii[i+2][0];
+		nodes[i].controlRadi[3] = rodSurface.m_splineModel.controlRadii[i+3][0];
+		//nodes[i].spline
+
+		//for (int j=0; j<nCirclePoints; j++)
+		//{
+		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+		//	nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
+		//}
+
+		//for (int j=1; j<nCirclePoints; j++)
+		//{
+		//	//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position);
+		//	//nodes[i].splinePoints.push_back(rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position);
+
+		//	BilinearSurface::BilinearInterpolate(rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j-1].position,
+		//		rodSurface.m_surface.m_mesh.m_vertices[(i+2) * nCirclePoints + j].position,
+		//		100.0f, 100.0f, nodes[i].splinePoints);
+		//}
+
+		leaves.push_back(&nodes[i]);
+	}
+}
+
+
 void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves)
 {
 	Node* nodes = new Node[rodSurface.m_spline.m_controlPoints.size() - 3];
@@ -409,10 +476,6 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
-		//nodes[i].controlRadi[0] = rodSurface.m_controlRadi[i];
-		//nodes[i].controlRadi[1] = rodSurface.m_controlRadi[i+1];
-		//nodes[i].controlRadi[2] = rodSurface.m_controlRadi[i+2];
-		//nodes[i].controlRadi[3] = rodSurface.m_controlRadi[i+3];
 		nodes[i].controlRadi[0] = rodSurface.m_splineModel.controlRadii[i][0];
 		nodes[i].controlRadi[1] = rodSurface.m_splineModel.controlRadii[i+1][0];
 		nodes[i].controlRadi[2] = rodSurface.m_splineModel.controlRadii[i+2][0];
@@ -442,7 +505,7 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 }
 
 // A Endo, B Colon
-void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
+void BVHCollisionCircleSurface(Node* a, Node* b, CollisionResult& result)
 {
 	if (!TestSpheres(a->bv,b->bv))
 		return;
@@ -494,4 +557,44 @@ void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vecto
 		++intervalIndex;
 	}		
 	//std::cout << intervalIndex << std::endl;
+}
+
+
+// A Endo, B Colon
+void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
+{
+	if (!TestSpheres(a->bv,b->bv))
+		return;
+	if (a->type == LEAF && b->type == LEAF)
+	{
+		if (a->splinePoints.empty())
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		if (b->splinePoints.empty())
+		{
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
+			// liniar interpolate radius segments, + hash (pos, radius)
+			LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+		}
+		//std::cout << "called" << std::endl;
+		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
+	}
+	else
+	{
+		if (a->type == LEAF)
+		{
+			//if (b->left != NULL)
+				BVHCollisionBilinearSurface(a, b->left, result);
+			//if (b->right != NULL)
+				BVHCollisionBilinearSurface(a, b->right, result);
+		}
+		else
+		{
+			//if (a->left != NULL)
+				BVHCollisionBilinearSurface(a->left, b, result);
+			//if (a->right != NULL)
+				BVHCollisionBilinearSurface(a->right, b, result);
+		}
+	}
 }

@@ -10,10 +10,33 @@ void GenerateControlRadii(const float minRadius, const float maxRadius,
 	const float deltaRadius = maxRadius - minRadius;
 	for (int i=0; i<splineModel.controlPoints.size(); i++)
 	{
-		const float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4), 2) * deltaRadius;
+		const float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4.0f), 2) * deltaRadius;
 		for (int j=0; j<circleSegments; j++)
 		{
 			splineModel.controlRadii[i].push_back(radius);
+		}
+	}
+}
+
+void GenerateControlRadiiXY(const float minRadius, const float maxRadius,
+		const unsigned int circleSegments, SplineModel& splineModel)
+{
+	std::srand(1338);
+	splineModel.controlRadii.resize(splineModel.controlPoints.size());
+	const float deltaRadius = maxRadius - minRadius;
+	for (int i=0; i<splineModel.controlPoints.size(); i++)
+	{
+		const float radius = minRadius + std::pow(std::sin(static_cast<float>(i) * M_PI/4.0f), 2) * deltaRadius;
+		for (int j=0; j<circleSegments; j++)
+		{
+			//float radiusSegment = radius + radius * std::sin(static_cast<float>(j) * M_PI/2.0f) * 0.1f; // 10%
+			float radiusSegment = radius + radius * std::sin(static_cast<float>(j) * M_PI/4.0f) * RandomNumber(0.01f, 0.3f); // 10%
+			splineModel.controlRadii[i].push_back(radiusSegment);
+			//if (i==0)
+			//{
+			//	//std::cout << "j=" << j << " : radius=" << radiusSegment << std::endl;
+			//	std::cout << RandomNumber(0.1f, 0.3f) << std::endl;
+			//}
 		}
 	}
 }
@@ -99,3 +122,7 @@ void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>
 	}
 }
 
+float RandomNumber(float Min, float Max)
+{
+	return ((float(std::rand()) / float(RAND_MAX)) * (Max - Min)) + Min;
+}
