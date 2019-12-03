@@ -54,6 +54,7 @@ struct Node
 	
 	SplineModel* splineModel;
 	unsigned int startCPIndex;
+	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>> radiusLines;
 
 	RodSurface* rodSurface;
 	
@@ -92,6 +93,8 @@ void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vecto
 // Spline (catmull) - Bilinear surface
 void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
 void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
+void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
+	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments);
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
 void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);

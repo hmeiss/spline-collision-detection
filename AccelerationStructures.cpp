@@ -575,10 +575,11 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 		{
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
 			// liniar interpolate radius segments, + hash (pos, radius)
-			LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+			LinearInterpolateRadiusBilinear(b->splineModel, b->startCPIndex, b->radiusLines, 10);
 		}
 		//std::cout << "called" << std::endl;
-		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
 	}
@@ -599,4 +600,34 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 				BVHCollisionBilinearSurface(a->right, b, result);
 		}
 	}
+}
+
+void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
+	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments)
+{
+	const float delta = 1.0f / static_cast<float>(nSegments);
+
+	const unsigned int indexP1 = startCPIndex + 1;
+	const unsigned int indexP2 = startCPIndex + 2;
+
+	const unsigned int circleSegments = splineModel->controlRadii[indexP1].size();
+	radiusLines.resize(nSegments);
+
+	unsigned int intervalIndex = 0;
+	// need to interpolate positions instead of radi
+	for (float t=delta;t<1.0f;t+=delta) // first vec
+	{
+		radiusLines[intervalIndex].reserve(circleSegments);
+		float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
+		for (int i=1; i<circleSegments; i++) // sec. vec
+		{
+			float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
+			//posRadius[&(splinePoints[intervalIndex])] = radius;
+			// need basis
+			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
+			//radiusLines[intervalIndex].emplace_back(std::make_pair(
+		}
+		++intervalIndex;
+	}		
+
 }
