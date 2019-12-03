@@ -51,6 +51,9 @@ struct Node
 	float r0,r1;
 	float radiusRod;
 	float controlRadi[4];
+	
+	SplineModel* splineModel;
+	unsigned int startCPIndex;
 
 	RodSurface* rodSurface;
 	

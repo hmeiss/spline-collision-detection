@@ -458,10 +458,10 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 		p2 = rodSurface.m_spline.m_controlPoints[i+2];
 		p3 = rodSurface.m_spline.m_controlPoints[i+3];
 
-		nodes[i].controlPoints.push_back(p0);
-		nodes[i].controlPoints.push_back(p1);
-		nodes[i].controlPoints.push_back(p2);
-		nodes[i].controlPoints.push_back(p3);
+		//nodes[i].controlPoints.push_back(p0);
+		//nodes[i].controlPoints.push_back(p1);
+		//nodes[i].controlPoints.push_back(p2);
+		//nodes[i].controlPoints.push_back(p3);
 		//nodes[i].radiusRod = spline.m_radiusRod;
 		nodes[i].radiusRod = 0;
 
@@ -476,10 +476,12 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 
 		// tmp/quick solution
 		nodes[i].rodSurface = &rodSurface;
-		nodes[i].controlRadi[0] = rodSurface.m_splineModel.controlRadii[i][0];
-		nodes[i].controlRadi[1] = rodSurface.m_splineModel.controlRadii[i+1][0];
-		nodes[i].controlRadi[2] = rodSurface.m_splineModel.controlRadii[i+2][0];
-		nodes[i].controlRadi[3] = rodSurface.m_splineModel.controlRadii[i+3][0];
+		nodes[i].splineModel = &rodSurface.m_splineModel;
+		nodes[i].startCPIndex = i;
+		//nodes[i].controlRadi[0] = rodSurface.m_splineModel.controlRadii[i][0];
+		//nodes[i].controlRadi[1] = rodSurface.m_splineModel.controlRadii[i+1][0];
+		//nodes[i].controlRadi[2] = rodSurface.m_splineModel.controlRadii[i+2][0];
+		//nodes[i].controlRadi[3] = rodSurface.m_splineModel.controlRadii[i+3][0];
 		//nodes[i].spline
 
 		//for (int j=0; j<nCirclePoints; j++)
@@ -529,16 +531,16 @@ void BVHCollisionCircleSurface(Node* a, Node* b, CollisionResult& result)
 		if (a->type == LEAF)
 		{
 			//if (b->left != NULL)
-				BVHCollisionBilinearSurface(a, b->left, result);
+				BVHCollisionCircleSurface(a, b->left, result);
 			//if (b->right != NULL)
-				BVHCollisionBilinearSurface(a, b->right, result);
+				BVHCollisionCircleSurface(a, b->right, result);
 		}
 		else
 		{
 			//if (a->left != NULL)
-				BVHCollisionBilinearSurface(a->left, b, result);
+				BVHCollisionCircleSurface(a->left, b, result);
 			//if (a->right != NULL)
-				BVHCollisionBilinearSurface(a->right, b, result);
+				BVHCollisionCircleSurface(a->right, b, result);
 		}
 	}
 }
