@@ -74,4 +74,10 @@ void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vec
 void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
 		float distLarger, std::vector<Eigen::Vector3f>& pointsLargerDist);
 
+void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
+		const std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines,
+		std::vector<Eigen::Vector3f>& linePoints);
+
+inline float DistancePointLineSquared(const Eigen::Vector3f lineP0, const Eigen::Vector3f lineP1, const Eigen::Vector3f p);
+
 #endif

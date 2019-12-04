@@ -581,7 +581,8 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 		}
 		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
-		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+		DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+		//std::cout << a->radiusRod << std::endl;
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
 	}
@@ -622,7 +623,7 @@ void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsig
 		radiusLines[intervalIndex].reserve(circleSegments);
 		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
 		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
-		for (int i=1; i<circleSegments; i++) // sec. vec
+		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
 		{
 			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
 			Eigen::Vector3f radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
@@ -630,6 +631,7 @@ void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsig
 			// need basis
 			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
 			radiusLines[intervalIndex].emplace_back(std::make_pair(previousRadiusPos, radiusPos));
+			previousRadiusPos = radiusPos;
 		}
 		++intervalIndex;
 	}		

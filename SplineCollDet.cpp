@@ -486,14 +486,16 @@ void CatmullRomDistance::Draw(Eigen::Matrix4f viewProjection)
 void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
 		float distLarger, std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& pointsLargerDist)
 {
-	distLarger = distLarger * distLarger;
-	for (int i=0;i<pointsA.size();i++)
+	//distLarger = distLarger * distLarger;
+	unsigned int pointsAsize = pointsA.size();
+	unsigned int pointsBsize = pointsB.size();
+	for (unsigned int i=0;i<pointsAsize;i++)
 	{
 		float smallestDist = std::numeric_limits<float>().max();
 		int smallestJ = -1;
-		for (int j=0;j<pointsB.size();j++)
+		for (int j=0;j<pointsBsize;j++)
 		{
-			float dist = (pointsA[i]-pointsB[j]).squaredNorm();
+			const float dist = (pointsA[i]-pointsB[j]).squaredNorm();
 			if (dist < smallestDist)
 			{
 				smallestDist = dist;
@@ -593,39 +595,42 @@ void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen:
 	}
 }
 
-//// General Dist Sampling
-//void DistSampleCPU(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen::Vector3f>& pointsB,
-//		float distSmaller, std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& pointsSmallerDist)
-//{
-//	distLarger = distLarger * distLarger;
-//	for (int i=0;i<pointsA.size();i++)
-//	{
-//		float smallestDist = std::numeric_limits<float>().max();
-//		int smallestJ = -1;
-//		for (int j=0;j<pointsB.size();j++)
-//		{
-//			float dist = (pointsA[i]-pointsB[j]).squaredNorm();
-//			if (dist < smallestDist)
-//			{
-//				smallestDist = dist;
-//				smallestJ = j;
-//			}
-//		}
-//		// Found local smallest dist
-//		
-//
-//		// Update Global State
-//		auto it = pointsSmallerDist.find(&pointsA[i]);
-//		if (it != pointsSmallerDist.end())
-//		{
-//			if (smallestDist < it->second.first) 
-//			{
-//				it->second = std::make_pair(smallestDist, &pointsB[smallestJ]);
-//			}
-//		}
-//		else
-//		{
-//			pointsSmallerDist[&pointsA[i]] = std::make_pair(smallestDist, &pointsB[smallestJ]);
-//		}
-//	}
-//}
+
+//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
+		const std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines,
+		std::vector<Eigen::Vector3f>& linePoints)
+{
+	const float radius2 = radiusRod * radiusRod;
+	const unsigned int splineSegments = splinePoints.size();
+	const unsigned int circleSegments = radiusLines[0].size();
+	for (unsigned int i=0; i<splineSegments; i++)
+	{
+		for (unsigned int j=0; j<circleSegments; j++)
+		{
+			const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
+			if (dist < radius2) // Collision
+			//if (dist < radiusRod) // Collision
+			{
+				//std::cout << dist << std::endl;
+				linePoints.push_back(splinePoints[i]);
+				//linePoints.push_back(radiusLines[i][j].first);
+				const Eigen::Vector3f N = (radiusLines[i][j].second - radiusLines[i][j].first).normalized();
+				const float l = ((splinePoints[i]- radiusLines[i][j].first).dot(radiusLines[i][j].second - radiusLines[i][j].first))/(radiusLines[i][j].second - radiusLines[i][j].first).norm();
+				linePoints.push_back(N*l);
+
+
+				//linePoints.push_back(radiusLines[i][j].second);
+				//linePoints.push_back(radiusLines[i][j].first);
+			}
+		}
+	}
+
+}
+
+float DistancePointLineSquared(const Eigen::Vector3f lineP0, const Eigen::Vector3f lineP1, const Eigen::Vector3f p)
+{
+	return (((lineP1-lineP0).normalized()).cross(p-lineP0)).squaredNorm();
+	//return (((lineP1-lineP0).normalized()).cross(p-lineP0)).norm();
+}
+

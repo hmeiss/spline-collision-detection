@@ -913,7 +913,7 @@ struct Example5
 		Node* rootB = BottomUpBVTree(leavesB);
 		BVHCollisionBilinearSurface(rootA, rootB, r);
 		r.endoRadius = endo->m_radiusRod;
-		r.CalcCollisionPointsBilinear();
+		//r.CalcCollisionPointsBilinear();
 		auto end = std::chrono::high_resolution_clock::now();
 		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
 
