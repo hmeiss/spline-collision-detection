@@ -609,19 +609,22 @@ void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, con
 		for (unsigned int j=0; j<circleSegments; j++)
 		{
 			const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
-			if (dist < radius2) // Collision
-			//if (dist < radiusRod) // Collision
+			//if (dist < radius2) // Collision
+			if (dist < radiusRod) // Collision
 			{
 				//std::cout << dist << std::endl;
 				linePoints.push_back(splinePoints[i]);
-				//linePoints.push_back(radiusLines[i][j].first);
-				const Eigen::Vector3f N = (radiusLines[i][j].second - radiusLines[i][j].first).normalized();
-				const float l = ((splinePoints[i]- radiusLines[i][j].first).dot(radiusLines[i][j].second - radiusLines[i][j].first))/(radiusLines[i][j].second - radiusLines[i][j].first).norm();
-				linePoints.push_back(N*l);
+				linePoints.push_back(radiusLines[i][j].second);
+				//const Eigen::Vector3f AP = splinePoints[i] - radiusLines[i][j].first;
+				//const Eigen::Vector3f AB = radiusLines[i][j].second - radiusLines[i][j].first;
+				//linePoints.push_back(radiusLines[i][j].first + (AP.dot(AB)/AB.dot(AB)) * AB);
+				//const Eigen::Vector3f N = (radiusLines[i][j].second - radiusLines[i][j].first).normalized();
+				//const float l = ((splinePoints[i]- radiusLines[i][j].first).dot(radiusLines[i][j].second - radiusLines[i][j].first))/(radiusLines[i][j].second - radiusLines[i][j].first).norm();
+				//linePoints.push_back(N*l+radiusLines[i][j].first);
 
 
-				//linePoints.push_back(radiusLines[i][j].second);
-				//linePoints.push_back(radiusLines[i][j].first);
+				linePoints.push_back(radiusLines[i][j].second);
+				linePoints.push_back(radiusLines[i][j].first);
 			}
 		}
 	}
@@ -630,7 +633,7 @@ void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, con
 
 float DistancePointLineSquared(const Eigen::Vector3f lineP0, const Eigen::Vector3f lineP1, const Eigen::Vector3f p)
 {
-	return (((lineP1-lineP0).normalized()).cross(p-lineP0)).squaredNorm();
-	//return (((lineP1-lineP0).normalized()).cross(p-lineP0)).norm();
+	//return (((lineP1-lineP0).normalized()).cross(p-lineP0)).squaredNorm();
+	return (((lineP1-lineP0).normalized()).cross(p-lineP0)).norm();
 }
 

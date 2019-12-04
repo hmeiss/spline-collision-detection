@@ -578,6 +578,16 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 			// liniar interpolate radius segments, + hash (pos, radius)
 			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
 			LinearInterpolateRadiusBilinear(b->splineModel, b->startCPIndex, b->radiusLines, 10);
+			//for (int i=0;i<b->radiusLines.size();i++)
+			//{
+			//	for (int j=0;j<b->radiusLines[i].size();j++)
+			//	{
+			//		//std::cout << "wa " << i << " " << j <<  std::endl;
+			//		result.linePoints.push_back(b->radiusLines[i][j].first);
+			//		result.linePoints.push_back(b->radiusLines[i][j].second);
+			//		//std::cout << "l0l" << std::endl;
+			//	}	
+			//}
 		}
 		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
@@ -623,10 +633,15 @@ void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsig
 		radiusLines[intervalIndex].reserve(circleSegments);
 		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
 		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
-		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
+		for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
 		{
 			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
-			Eigen::Vector3f radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
+			Eigen::Vector3f radiusPos;
+			if (i < circleSegments)
+				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
+			else
+				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+
 			//posRadius[&(splinePoints[intervalIndex])] = radius;
 			// need basis
 			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
