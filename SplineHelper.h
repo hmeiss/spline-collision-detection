@@ -11,6 +11,8 @@ struct SplineModel
 {
 	std::vector<Eigen::Vector3f> controlPoints;
 	std::vector<std::vector<float>> controlRadii;
+
+	std::vector<std::vector<Eigen::Vector3f>> controlRadiiPos;
 };
 
 void GenerateControlRadii(const float minRadius, const float maxRadius,

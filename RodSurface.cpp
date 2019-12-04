@@ -48,8 +48,10 @@ void RodSurface::GenerateRandomSurface()
 	m_controlRadi.reserve(m_spline.m_controlPoints.size());
 	float deltaRadius = m_maxRadius - m_minRadius;
 	
-
 	const size_t nCircleSegments = m_splineModel.controlRadii[0].size();
+
+	m_splineModel.controlRadiiPos.clear();
+	m_splineModel.controlRadiiPos.resize(m_spline.m_controlPoints.size());
 	// Calc all vertices
 	for (int i=0; i<m_spline.m_controlPoints.size(); i++)
 	{
@@ -72,6 +74,7 @@ void RodSurface::GenerateRandomSurface()
 			v.texCoord = Eigen::Vector2f(duv_x * j, duv_y * i);
 
 			m_surface.m_mesh.m_vertices.push_back(v);
+			m_splineModel.controlRadiiPos[i].push_back(v.position);
 		}
 	}
 
