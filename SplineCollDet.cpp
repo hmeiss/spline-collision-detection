@@ -604,17 +604,47 @@ void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, con
 	const float radius2 = radiusRod * radiusRod;
 	const unsigned int splineSegments = splinePoints.size();
 	const unsigned int circleSegments = radiusLines[0].size();
+	int counterRoland = 0;
 	for (unsigned int i=0; i<splineSegments; i++)
 	{
 		for (unsigned int j=0; j<circleSegments; j++)
 		{
 			const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
-			//if (dist < radius2) // Collision
-			if (dist < radiusRod) // Collision
+			//const Eigen::Vector3f v = radiusLines[i][j].second - radiusLines[i][j].first;
+			//const Eigen::Vector3f w = splinePoints[i] - radiusLines[i][j].first;
+			//float c1,c2;
+			//if ( (c1 = w.dot(v)) <= 0.0f )
+			//{
+			//	if ((splinePoints[i]-radiusLines[i][j].first).squaredNorm() < radius2)
+			//	{
+			//		
+			//	}
+			//	
+			//}	
+			if (dist < radius2) // Collision
+			//if (dist < radiusRod) // Collision
 			{
 				//std::cout << dist << std::endl;
+				//
+				//linePoints.push_back(splinePoints[i]);
+				//if (counterRoland == 20)
+				//{
+				//	linePoints.push_back(radiusLines[i][j].second * 3);
+				//	std::cout << "Line P0" << std::endl;
+				//	std::cout << radiusLines[i][j].first << std::endl;
+				//	std::cout << "Line P1" << std::endl;
+				//	std::cout << radiusLines[i][j].second << std::endl;
+				//	std::cout << "Spline P" << std::endl;
+				//	std::cout << splinePoints[i] << std::endl;
+				//	std::cout << "R" << std::endl;
+				//	std::cout << radiusLines[i][j].second - radiusLines[i][j].first << std::endl;
+				//}
+				//else
+				//	linePoints.push_back(radiusLines[i][j].second );
+				//counterRoland++;
 				linePoints.push_back(splinePoints[i]);
-				linePoints.push_back(radiusLines[i][j].second);
+				linePoints.push_back(radiusLines[i][j].first);
+
 				//const Eigen::Vector3f AP = splinePoints[i] - radiusLines[i][j].first;
 				//const Eigen::Vector3f AB = radiusLines[i][j].second - radiusLines[i][j].first;
 				//linePoints.push_back(radiusLines[i][j].first + (AP.dot(AB)/AB.dot(AB)) * AB);
@@ -623,8 +653,9 @@ void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, con
 				//linePoints.push_back(N*l+radiusLines[i][j].first);
 
 
-				linePoints.push_back(radiusLines[i][j].second);
-				linePoints.push_back(radiusLines[i][j].first);
+				//linePoints.push_back(radiusLines[i][j].second);
+				//linePoints.push_back(radiusLines[i][j].first);
+
 			}
 		}
 	}
@@ -634,6 +665,21 @@ void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, con
 float DistancePointLineSquared(const Eigen::Vector3f lineP0, const Eigen::Vector3f lineP1, const Eigen::Vector3f p)
 {
 	//return (((lineP1-lineP0).normalized()).cross(p-lineP0)).squaredNorm();
-	return (((lineP1-lineP0).normalized()).cross(p-lineP0)).norm();
+	//return (((lineP1-lineP0).normalized()).cross(p-lineP0)).norm();
+	const Eigen::Vector3f v =  lineP1- lineP0;
+	const Eigen::Vector3f w = p - lineP0;
+	float c1,c2;
+	if ( (c1 = w.dot(v)) <= 0.0f )
+	{
+		return (p-lineP0).squaredNorm();
+	}
+	if ( (c2 = v.dot(v)) <= c1 )
+	{
+		return (p-lineP1).squaredNorm();
+	}
+
+	const float b = c1 / c2;
+	const Eigen::Vector3f Pb = lineP0 + b*v;
+	return (p-Pb).squaredNorm();
 }
 
