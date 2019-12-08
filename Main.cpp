@@ -848,8 +848,8 @@ struct Example5
 		//colon.m_surface.m_mesh.m_colorID = colorID;
 		//colon.m_surface.m_mesh.m_lightID = lightID;
 
-		colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
-		//colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
+		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
 
 		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_splineModel.controlPoints);
@@ -884,7 +884,7 @@ struct Example5
 		endo->m_radiusRod = 0.01;
 		endo->m_alpha = 1.0;
 		endo->m_nSegments = 10;
-		//endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 		endo->InterpolateSpline();
 		endo->BufferSpline();
 		endo->InterpolateRod();
@@ -920,7 +920,7 @@ struct Example5
 		std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 
 		line = new Line(1000, r.linePoints);
-		//line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 		line->m_colorID = g_colorID;
 		line->m_mvpID = g_mvpID;
 		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);

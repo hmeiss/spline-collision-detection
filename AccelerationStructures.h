@@ -67,6 +67,8 @@ struct CollisionResult
 	std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>> map;
 	std::unordered_map<Eigen::Vector3f*, float> posRadius;
 
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>> colonRadiiMap;
+
 	float subRadius;
 	float endoRadius;
 
@@ -94,7 +96,10 @@ void LinearInterpolateRadiusAndHash(float* controlRadi, std::vector<Eigen::Vecto
 void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& leaves);
 void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
-	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments);
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	const std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
+//void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
+//	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments);
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
 void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);

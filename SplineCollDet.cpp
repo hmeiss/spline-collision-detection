@@ -598,67 +598,91 @@ void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen:
 
 //DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
 void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
-		const std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines,
+		const std::unordered_map<const Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& endoColonMap,
+		const std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
 		std::vector<Eigen::Vector3f>& linePoints)
 {
 	const float radius2 = radiusRod * radiusRod;
 	const unsigned int splineSegments = splinePoints.size();
-	const unsigned int circleSegments = radiusLines[0].size();
+	//const unsigned int circleSegments = colonRadiiMap[endoColonMap[&(splinePoints[0])].second][0].size();
+	//std::pair<float, Eigen::Vector3f*> pair = endoColonMap[(&splinePoints[0])];
+	//Eigen::Vector3f* colonP = ;
+	//std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& a = colonRadiiMap[colonP];
+	//const unsigned int circleSegments = colonRadiiMap[endoColonMap[&(splinePoints[0])].second][0].size();
 	int counterRoland = 0;
-	for (unsigned int i=0; i<splineSegments; i++)
-	{
-		for (unsigned int j=0; j<circleSegments; j++)
-		{
-			const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
-			//const Eigen::Vector3f v = radiusLines[i][j].second - radiusLines[i][j].first;
-			//const Eigen::Vector3f w = splinePoints[i] - radiusLines[i][j].first;
-			//float c1,c2;
-			//if ( (c1 = w.dot(v)) <= 0.0f )
-			//{
-			//	if ((splinePoints[i]-radiusLines[i][j].first).squaredNorm() < radius2)
-			//	{
-			//		
-			//	}
-			//	
-			//}	
-			if (dist < radius2) // Collision
-			//if (dist < radiusRod) // Collision
-			{
-				//std::cout << dist << std::endl;
-				//
-				//linePoints.push_back(splinePoints[i]);
-				//if (counterRoland == 20)
-				//{
-				//	linePoints.push_back(radiusLines[i][j].second * 3);
-				//	std::cout << "Line P0" << std::endl;
-				//	std::cout << radiusLines[i][j].first << std::endl;
-				//	std::cout << "Line P1" << std::endl;
-				//	std::cout << radiusLines[i][j].second << std::endl;
-				//	std::cout << "Spline P" << std::endl;
-				//	std::cout << splinePoints[i] << std::endl;
-				//	std::cout << "R" << std::endl;
-				//	std::cout << radiusLines[i][j].second - radiusLines[i][j].first << std::endl;
-				//}
-				//else
-				//	linePoints.push_back(radiusLines[i][j].second );
-				//counterRoland++;
-				linePoints.push_back(splinePoints[i]);
-				linePoints.push_back(radiusLines[i][j].first);
+	//for (unsigned int i=0; i<splineSegments; i++)
+	//{
+	//	std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& radiusLines = colonRadiiMap[endoColonMap[&(splinePoints[i])].second];
+	//	for (unsigned int j=0; j<circleSegments; j++)
+	//	{
+	//		//const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
+	//		const Eigen::Vector3f& v = radiusLines[j].second - radiusLines[j].first;
+	//		const Eigen::Vector3f& w = splinePoints[i] - radiusLines[j].first;
+	//		float c1,c2;
+	//		Eigen::Vector3f Pb;
+	//		float dist;
+	//		const Eigen::Vector3f* shortestPointToLine;
+	//		if ( (c1 = w.dot(v)) <= 0.0f )
+	//		{
+	//			//if ((splinePoints[i]-radiusLines[i][j].first).squaredNorm() < radius2) {
+	//			//	
+	//			//}
+	//			dist = (splinePoints[i]-radiusLines[j].first).squaredNorm();
+	//			shortestPointToLine = &radiusLines[j].first; 
+	//		}	
+	//		else if ( (c2 = v.dot(v)) <= c1 )
+	//		{
+	//			//return (p-lineP1).squaredNorm();
+	//			dist = (splinePoints[i]-radiusLines[j].second).squaredNorm(); 
+	//			shortestPointToLine = &radiusLines[j].second; 
+	//		}
+	//		else
+	//		{
+	//			const float b = c1 / c2;
+	//			Pb = radiusLines[j].first + b*v;
+	//			dist = (splinePoints[i]-Pb).squaredNorm();
+	//			shortestPointToLine = &Pb;
+	//		}
 
-				//const Eigen::Vector3f AP = splinePoints[i] - radiusLines[i][j].first;
-				//const Eigen::Vector3f AB = radiusLines[i][j].second - radiusLines[i][j].first;
-				//linePoints.push_back(radiusLines[i][j].first + (AP.dot(AB)/AB.dot(AB)) * AB);
-				//const Eigen::Vector3f N = (radiusLines[i][j].second - radiusLines[i][j].first).normalized();
-				//const float l = ((splinePoints[i]- radiusLines[i][j].first).dot(radiusLines[i][j].second - radiusLines[i][j].first))/(radiusLines[i][j].second - radiusLines[i][j].first).norm();
-				//linePoints.push_back(N*l+radiusLines[i][j].first);
+	//		if (dist < radius2) // Collision
+	//		//if (dist < radiusRod) // Collision
+	//		{
+	//			//std::cout << dist << std::endl;
+	//			//
+	//			//linePoints.push_back(splinePoints[i]);
+	//			//if (counterRoland == 20)
+	//			//{
+	//			//	linePoints.push_back(radiusLines[i][j].second * 3);
+	//			//	std::cout << "Line P0" << std::endl;
+	//			//	std::cout << radiusLines[i][j].first << std::endl;
+	//			//	std::cout << "Line P1" << std::endl;
+	//			//	std::cout << radiusLines[i][j].second << std::endl;
+	//			//	std::cout << "Spline P" << std::endl;
+	//			//	std::cout << splinePoints[i] << std::endl;
+	//			//	std::cout << "R" << std::endl;
+	//			//	std::cout << radiusLines[i][j].second - radiusLines[i][j].first << std::endl;
+	//			//}
+	//			//else
+	//			//	linePoints.push_back(radiusLines[i][j].second );
+	//			//counterRoland++;
+	//			linePoints.push_back(splinePoints[i]);
+	//			linePoints.push_back(*shortestPointToLine);
+	//			//linePoints.push_back(radiusLines[i][j].first);
+
+	//			//const Eigen::Vector3f AP = splinePoints[i] - radiusLines[i][j].first;
+	//			//const Eigen::Vector3f AB = radiusLines[i][j].second - radiusLines[i][j].first;
+	//			//linePoints.push_back(radiusLines[i][j].first + (AP.dot(AB)/AB.dot(AB)) * AB);
+	//			//const Eigen::Vector3f N = (radiusLines[i][j].second - radiusLines[i][j].first).normalized();
+	//			//const float l = ((splinePoints[i]- radiusLines[i][j].first).dot(radiusLines[i][j].second - radiusLines[i][j].first))/(radiusLines[i][j].second - radiusLines[i][j].first).norm();
+	//			//linePoints.push_back(N*l+radiusLines[i][j].first);
 
 
-				//linePoints.push_back(radiusLines[i][j].second);
-				//linePoints.push_back(radiusLines[i][j].first);
+	//			//linePoints.push_back(radiusLines[i][j].second);
+	//			//linePoints.push_back(radiusLines[i][j].first);
 
-			}
-		}
-	}
+	//		}
+	//	}
+	//}
 
 }
 

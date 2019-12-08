@@ -577,7 +577,7 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
 			// liniar interpolate radius segments, + hash (pos, radius)
 			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
-			LinearInterpolateRadiusBilinear(b->splineModel, b->startCPIndex, b->radiusLines, 10);
+			LinearInterpolateRadiusBilinear(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, 10);
 			//for (int i=0;i<b->radiusLines.size();i++)
 			//{
 			//	for (int j=0;j<b->radiusLines[i].size();j++)
@@ -591,7 +591,9 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 		}
 		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
-		DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+
+		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+
 		//std::cout << a->radiusRod << std::endl;
 		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
 		//std::cout << ": " << result.linePoints.size() << std::endl;
@@ -615,8 +617,18 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 	}
 }
 
+void MapEndoPointsToColonRadii(std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& endoColonMap,
+		std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>>& colonRadiiMap,
+		std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>>& endoToColonRadiiMap)
+{
+	//endo
+
+}
+
+
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
-	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments)
+	std::unordered_map<const Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	const std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
 {
 	const float delta = 1.0f / static_cast<float>(nSegments);
 
@@ -624,13 +636,15 @@ void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsig
 	const unsigned int indexP2 = startCPIndex + 2;
 
 	const unsigned int circleSegments = splineModel->controlRadii[indexP1].size();
-	radiusLines.resize(nSegments);
+	colonRadiiMap.reserve(nSegments);
 
 	unsigned int intervalIndex = 0;
 	// need to interpolate positions instead of radi
 	for (float t=delta;t<1.0f;t+=delta) // first vec
 	{
-		radiusLines[intervalIndex].reserve(circleSegments);
+		colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
+		std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& array =	colonRadiiMap[&(splinePoints[intervalIndex])];
+		array.reserve(circleSegments);
 		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
 		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
 		for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
@@ -645,10 +659,9 @@ void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsig
 			//posRadius[&(splinePoints[intervalIndex])] = radius;
 			// need basis
 			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
-			radiusLines[intervalIndex].emplace_back(std::make_pair(previousRadiusPos, radiusPos));
+			array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
 			previousRadiusPos = radiusPos;
 		}
 		++intervalIndex;
 	}		
-
 }
