@@ -77,8 +77,8 @@ void DistSampleCPU_old(std::vector<Eigen::Vector3f>& pointsA, std::vector<Eigen:
 //void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
 //		const std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines,
 //		std::vector<Eigen::Vector3f>& linePoints);
-void DistSampleBilinearCPU(const std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
-		const std::unordered_map<const Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& endoColonMap,
+void DistSampleBilinearCPU(std::vector<Eigen::Vector3f>& splinePoints, const float radiusRod,
+		std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& endoColonMap,
 		std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
 		std::vector<Eigen::Vector3f>& linePoints);
 

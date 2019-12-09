@@ -79,25 +79,57 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsCircle()
 
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 {
-	linePoints.clear();
+	//linePoints.clear();
 	//float d2 = subRadius * subRadius;
 	// iterate Endo->Colon points
-	for (auto it=map.begin();it!=map.end();it++)
+	
+	//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+	const float radius2 = endoRadius * endoRadius;
+	auto it = map.begin();
+	const unsigned int circleSegments = colonRadiiMap[it->second.second].size();
+	for ( ;it!=map.end();it++)
 	{
-		float d2 = endoRadius - posRadius[it->second.second];
-		//std::cout << "found" << std::endl;
-		//float d2 = endoRadius - 0.05f;
-		//float d2 = endoRadius - search->second; 
-		d2 = d2 * d2;
-		//if (it->second.first < d2)
-		if (it->second.first > d2)
+		std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& radiusLines = colonRadiiMap[it->second.second];
+		for (unsigned int j=0; j<circleSegments; j++)
 		{
-			linePoints.push_back(*(it->first));
-			linePoints.push_back(*(it->second.second));
+			//const float dist = DistancePointLineSquared(radiusLines[i][j].first, radiusLines[i][j].second, splinePoints[i]);
+			const Eigen::Vector3f& v = radiusLines[j].second - radiusLines[j].first;
+			const Eigen::Vector3f& w = *(it->first) - radiusLines[j].first;
+			float c1,c2;
+			Eigen::Vector3f Pb;
+			float dist;
+			const Eigen::Vector3f* shortestPointToLine;
+			if ( (c1 = w.dot(v)) <= 0.0f )
+			{
+				dist = (*(it->first)-radiusLines[j].first).squaredNorm();
+				shortestPointToLine = &radiusLines[j].first; 
+			}	
+			else if ( (c2 = v.dot(v)) <= c1 )
+			{
+				//return (p-lineP1).squaredNorm();
+				dist = (*(it->first)-radiusLines[j].second).squaredNorm(); 
+				shortestPointToLine = &radiusLines[j].second; 
+			}
+			else
+			{
+				const float b = c1 / c2;
+				Pb = radiusLines[j].first + b*v;
+				dist = (*(it->first)-Pb).squaredNorm();
+				shortestPointToLine = &Pb;
+			}
+
+			if (dist < radius2) // Collision
+			//if (dist < radiusRod) // Collision
+			{
+				linePoints.push_back(*(it->first));
+				linePoints.push_back(*shortestPointToLine);
+			}
 		}
-		//else
-		//	std::cout << "not found" << std::endl;
 	}
+	//const unsigned int splineSegments = splinePoints.size();
+	//for (unsigned int i=0; i<splineSegments; i++)
+	//{
+	//}
 	//std::cout << "map size: " << map.size() << std::endl;
 	//std::cout << "d2: " << endoRadius << std::endl;
 	return linePoints;
@@ -627,8 +659,8 @@ void MapEndoPointsToColonRadii(std::unordered_map<Eigen::Vector3f*, std::pair<fl
 
 
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
-	std::unordered_map<const Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
-	const std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
 {
 	const float delta = 1.0f / static_cast<float>(nSegments);
 

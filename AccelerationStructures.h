@@ -97,7 +97,7 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
-	const std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
+	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
 //void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
 //	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments);
 
