@@ -122,6 +122,51 @@ void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>
 	}
 }
 
+void LoadSplineModel(const std::string& filePath, SplineModelV6& splineModel)
+{
+	std::ifstream file(filePath);
+	if (file.is_open())
+	{
+		std::string line;
+		unsigned int n = 0; // n control points
+		unsigned int m = 0; // m vectors per control point
+		std::getline(file, line);
+		std::istringstream iss(line);
+		iss >> n >> m;
+		//std::cout << n << std::endl;
+		//std::cout << m << std::endl;
+
+		splineModel.controlPoints.reserve(n);
+		splineModel.controlRadii.resize(n);
+
+		for (unsigned int i=0; i<n; ++i)
+		{
+			float x,y,z;
+			std::getline(file, line);
+			std::istringstream issControlPoint(line);
+			issControlPoint >> x >> y >> z;
+			splineModel.controlPoints.emplace_back(Eigen::Vector3f(x,y,z));
+			splineModel.controlRadii[i].reserve(m);
+	
+			for (unsigned int j=0; j<m; ++j)
+			{
+				std::getline(file, line);
+				std::istringstream issControlRadii(line);
+				issControlRadii >> x >> y >> z;
+				splineModel.controlRadii[i].emplace_back(Eigen::Vector3f(x,y,z));	
+			}
+		}
+	}
+	else
+	{
+		std::cout << "Error reading control points: " << filePath << std::endl;
+	}
+	//for (int i=0;i<splineModel.controlPoints.size();++i)
+	//{
+	//	std::cout << splineModel.controlPoints[i] << std::endl;
+	//}
+}
+
 float RandomNumber(float Min, float Max)
 {
 	return ((float(std::rand()) / float(RAND_MAX)) * (Max - Min)) + Min;

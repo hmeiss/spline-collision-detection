@@ -1050,7 +1050,7 @@ struct Example5
 
 struct Example6
 {
-	RodSurface colon;
+	RodSurfaceV6 colon;
 	ShaderManager tessShader;
 	ShaderManager colonFlashlight;
 	ShaderManager* pShader;
@@ -1084,12 +1084,6 @@ struct Example6
 		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
 		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
 
-		colon.m_surface.m_mesh.m_mvpID = mvpID;
-		colon.m_surface.m_mesh.m_mvID = mvID;
-		colon.m_surface.m_mesh.m_normalID = normalID;
-		colon.m_surface.m_mesh.m_colorID = colorID;
-		colon.m_surface.m_mesh.m_lightID = lightID;
-
 		colonFlashlight.CompileShader("shader/ColonFlashlight.vert", GLSLShader::VERTEX); 
 		colonFlashlight.CompileShader("shader/ColonFlashlight.frag", GLSLShader::FRAGMENT);
 		colonFlashlight.CompileShader("shader/ColonFlashlight.tcs", GLSLShader::TESS_CONTROL);
@@ -1106,27 +1100,17 @@ struct Example6
 		//meshShader.AddAttribute("inTexCoord");
 		meshShader.LinkShaders();
 
-		//pShader = &tessShader;
-
-		//GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
-		//GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
-		//GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
-		//GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
-		//GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
-
-		//colon.m_surface.m_mesh.m_mvpID = mvpID;
-		//colon.m_surface.m_mesh.m_mvID = mvID;
-		//colon.m_surface.m_mesh.m_normalID = normalID;
-		//colon.m_surface.m_mesh.m_colorID = colorID;
-		//colon.m_surface.m_mesh.m_lightID = lightID;
-
 		//colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
 		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
 		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
+		
+		LoadSplineModel("VolumetricSpline.txt", colon.m_splineModel);
+		//std::cout << splineModelV6.controlPoints.size() << " " << splineModelV6.controlRadii[0].size() << std::endl;
+		//std::exit(0);
 
-		LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_splineModel.controlPoints);
-		AddFirstAndLastControlPoint(colon.m_splineModel.controlPoints);
-		GenerateControlRadiiXY(0.025f, 0.05f, 32, colon.m_splineModel);
+		//LoadControlPoints("splineGLM-lib/spline3Update.txt", colon.m_splineModel.controlPoints);
+		//AddFirstAndLastControlPoint(colon.m_splineModel.controlPoints);
+		//GenerateControlRadiiXY(0.025f, 0.05f, 32, colon.m_splineModel);
 		colon.m_spline.m_controlPoints = colon.m_splineModel.controlPoints;
 
 		colon.SetRodCircleSegments(32);
@@ -1136,7 +1120,8 @@ struct Example6
 		//colon.m_spline.InterpolateSpline();
 		//colon.m_spline.m_splinePoints = colon.m_spline.m_controlPoints;
 		//std::cout << colon.m_spline.m_splinePoints.size() << std::endl;
-		colon.GenerateRandomSurface();
+		//colon.GenerateRandomSurface();
+		colon.GenerateSurface();
 
 		colon.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
 		//colon.m_surface.m_mesh.Buffer();
@@ -1163,39 +1148,39 @@ struct Example6
 		endo->BufferRod();
 
 
-		// Collsion det
-		auto start = std::chrono::high_resolution_clock::now();
-		ConstructLeavesCatmullRom(*endo, leavesA);
-		ConstructLeavesBilinearSurface(colon, leavesB);
+		//// Collsion det
+		//auto start = std::chrono::high_resolution_clock::now();
+		//ConstructLeavesCatmullRom(*endo, leavesA);
+		//ConstructLeavesBilinearSurface(colon, leavesB);
 
-		//std::cout << leavesB.size() << std::endl;
+		////std::cout << leavesB.size() << std::endl;
 
-		//GenerateSphereFromLeaves(leavesA, leavesMeshA);
-		//GenerateSphereFromLeaves(leavesB, leavesMeshB);
+		////GenerateSphereFromLeaves(leavesA, leavesMeshA);
+		////GenerateSphereFromLeaves(leavesB, leavesMeshB);
 
-		//for (Mesh& sphere : leavesMeshB)
-		//{
-		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
-		//	sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
-		//	sphere.Buffer();
-		//}
+		////for (Mesh& sphere : leavesMeshB)
+		////{
+		////	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		////	sphere.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3)) * sphere.m_model;
+		////	sphere.Buffer();
+		////}
 
 
-		Node* rootA = BottomUpBVTree(leavesA);
-		Node* rootB = BottomUpBVTree(leavesB);
-		BVHCollisionBilinearSurface(rootA, rootB, r);
-		r.endoRadius = endo->m_radiusRod;
-		r.CalcCollisionPointsBilinear();
-		auto end = std::chrono::high_resolution_clock::now();
-		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+		//Node* rootA = BottomUpBVTree(leavesA);
+		//Node* rootB = BottomUpBVTree(leavesB);
+		//BVHCollisionBilinearSurface(rootA, rootB, r);
+		//r.endoRadius = endo->m_radiusRod;
+		//r.CalcCollisionPointsBilinear();
+		//auto end = std::chrono::high_resolution_clock::now();
+		//std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
 
-		std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+		//std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 
-		line = new Line(1000, r.linePoints);
-		line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-		line->m_colorID = g_colorID;
-		line->m_mvpID = g_mvpID;
-		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+		//line = new Line(1000, r.linePoints);
+		//line->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//line->m_colorID = g_colorID;
+		//line->m_mvpID = g_mvpID;
+		//line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
 
 
 		//GenerateSphereFromTree(rootB, spheres);
