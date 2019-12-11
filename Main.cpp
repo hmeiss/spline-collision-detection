@@ -1057,7 +1057,7 @@ struct Example6
 	ShaderManager meshShader;
 
 
-	CatmullRom* endo;
+	RodSurfaceV6 endo;
 
 	std::vector<Node*> leavesA, leavesB;
 	std::vector<Mesh> leavesMeshA, leavesMeshB;
@@ -1078,11 +1078,6 @@ struct Example6
 		tessShader.AddAttribute("inNormal");
 		tessShader.LinkShaders();
 
-		GLuint mvpID = g_shaderManager.GetUniformLocation("ModelViewProjection");
-		GLuint mvID = g_shaderManager.GetUniformLocation("ModelView");
-		GLuint normalID = g_shaderManager.GetUniformLocation("NormalMatrix");
-		GLuint colorID = g_shaderManager.GetUniformLocation("ObjectColor");
-		GLuint lightID = g_shaderManager.GetUniformLocation("LightPos");	
 
 		colonFlashlight.CompileShader("shader/ColonFlashlight.vert", GLSLShader::VERTEX); 
 		colonFlashlight.CompileShader("shader/ColonFlashlight.frag", GLSLShader::FRAGMENT);
@@ -1101,7 +1096,8 @@ struct Example6
 		meshShader.LinkShaders();
 
 		//colon.m_surface.m_mesh.m_model = Eigen::Affine3f::Identity();
-		colon.m_surface.m_mesh.m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		colon.m_surface.m_mesh.m_model = Eigen::AngleAxisf(M_PI, Vector3f::UnitY()) * Eigen::AngleAxisf(-0.5f*M_PI, Vector3f::UnitX());
+		colon.m_surface.m_mesh.m_model = colon.m_surface.m_mesh.m_model * Eigen::Scaling(Eigen::Vector3f(7,7,7));
 		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
 		
 		LoadSplineModel("VolumetricSpline.txt", colon.m_splineModel);
@@ -1114,8 +1110,8 @@ struct Example6
 		colon.m_spline.m_controlPoints = colon.m_splineModel.controlPoints;
 
 		colon.SetRodCircleSegments(32);
-		colon.m_spline.m_alpha = 1.0f;
-		colon.m_spline.m_nSegments = 10;
+		//colon.m_spline.m_alpha = 1.0f;
+		//colon.m_spline.m_nSegments = 10;
 
 		//colon.m_spline.InterpolateSpline();
 		//colon.m_spline.m_splinePoints = colon.m_spline.m_controlPoints;
@@ -1128,24 +1124,35 @@ struct Example6
 		glPatchParameteri( GL_PATCH_VERTICES, 4 );
 
 		// Set up Endo
-		endo = new CatmullRom({});
+		endo.m_surface.m_mesh.m_model = Eigen::AngleAxisf(M_PI, Vector3f::UnitY()) * Eigen::AngleAxisf(-0.5f*M_PI, Vector3f::UnitX());
+		endo.m_surface.m_mesh.m_model = endo.m_surface.m_mesh.m_model * Eigen::Scaling(Eigen::Vector3f(7,7,7));
+		endo.m_surface.m_mesh.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+		
+		LoadSplineModel("VolumetricSpline.txt", endo.m_splineModel);
+		TransformSplineModelToUniformRadius(endo.m_splineModel, 0.005f);
+
+		endo.GenerateSurface();
+		endo.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
+		//endo = new CatmullRom({});
 		//std::vector<Eigen::Vector3f> controlPointsEndo;
-		LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", endo->m_controlPoints);
-		AddFirstAndLastControlPoint(endo->m_controlPoints);
-		endo->m_colorID = g_colorID;
-		endo->m_mvpID = g_mvpID;
-		endo->m_mvID = g_mvID;
-		endo->m_normalID = g_normalID;
-		endo->m_lightID = g_lightID;
-		endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
-		endo->m_radiusRod = 0.01;
-		endo->m_alpha = 1.0;
-		endo->m_nSegments = 10;
-		endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
-		endo->InterpolateSpline();
-		endo->BufferSpline();
-		endo->InterpolateRod();
-		endo->BufferRod();
+		//
+		//LoadControlPoints("splineGLM-lib/spline3UpdateEndo.txt", endo->m_controlPoints);
+		//AddFirstAndLastControlPoint(endo->m_controlPoints);
+
+		//endo->m_colorID = g_colorID;
+		//endo->m_mvpID = g_mvpID;
+		//endo->m_mvID = g_mvID;
+		//endo->m_normalID = g_normalID;
+		//endo->m_lightID = g_lightID;
+		//endo->m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+		//endo->m_radiusRod = 0.01;
+		//endo->m_alpha = 1.0;
+		//endo->m_nSegments = 10;
+		//endo->m_model = Eigen::Scaling(Eigen::Vector3f(3,3,3));
+		//endo->InterpolateSpline();
+		//endo->BufferSpline();
+		//endo->InterpolateRod();
+		//endo->BufferRod();
 
 
 		//// Collsion det
@@ -1230,6 +1237,8 @@ struct Example6
 			//std::cout << g_camera.camera_direction[0] << " " 
 			//					<< g_camera.camera_direction[1] << " "
 			//					<< g_camera.camera_direction[2] << std::endl;
+			colon.m_surface.Draw(g_camera);
+			pShader->UnUse();
 		}
 		else
 		{
@@ -1250,15 +1259,34 @@ struct Example6
 			//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
 			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
 			tessShader.SetUniform("ObjectColor", lightEye);
+
+			colon.m_surface.Draw(g_camera);
+
+			mvp = g_camera.MVP * endo.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelViewProjection", mvp);
+			modelview = g_camera.view * endo.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelView", modelview);
+			normalMatrix = (modelview.inverse()).transpose();
+			tessShader.SetUniform("NormalMatrix", normalMatrix);
+
+			tessShader.SetUniform("ObjectColor", endo.m_surface.m_mesh.m_color);
+
+			//lightPos {10.0, 10.0, 10.0, 1.0};
+			l = g_camera.view * lightPos;
+			//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+			lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			tessShader.SetUniform("ObjectColor", lightEye);
+
+			endo.m_surface.Draw(g_camera);
+
+			pShader->UnUse();
 		}
 
-		colon.m_surface.Draw(g_camera);
-		pShader->UnUse();
 
 		g_shaderManager.Use();
 
-		endo->DrawSpline(g_camera);
-		endo->DrawRod(g_camera);
+		//endo->DrawSpline(g_camera);
+		//endo->DrawRod(g_camera);
 		line->Draw(g_camera);
 
 		g_shaderManager.UnUse();

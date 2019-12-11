@@ -36,6 +36,8 @@ void LoadControlPoints(const std::string& filePath, std::vector<Eigen::Vector3f>
 void LoadSplineModel(const std::string& filePath, SplineModelV6& splineModel);
 void AddFirstAndLastControlPoint(std::vector<Eigen::Vector3f>& controlPoints);
 
+void TransformSplineModelToUniformRadius(SplineModelV6& splineModel, const float radius);
+
 float RandomNumber(float Min, float Max);
 
 #endif

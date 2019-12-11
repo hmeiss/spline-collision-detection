@@ -303,10 +303,11 @@ void RodSurfaceV6::GenerateSurface()
 		}
 	}
 
+	const unsigned int numControlRadiiInc = numControlRadii + 1;
 	// Calc indices as quads
-	for (int i=1; i<numControlPoints; ++i)
+	for (unsigned int i=1; i<numControlPoints; ++i)
 	{
-		for (int j=1; j<numControlRadii + 1; ++j)
+		for (unsigned int j=1; j<numControlRadiiInc; ++j)
 		{
 			// P4--P2
 			// | \ |
@@ -315,10 +316,10 @@ void RodSurfaceV6::GenerateSurface()
 			//
 			// 4 Indices
 			unsigned int i1,i2,i3,i4;
-			i1 = i * m_circle.m_circlePoints.size() + j;
-			i2 = i * m_circle.m_circlePoints.size() + (j-1);
-			i3 = (i-1) * m_circle.m_circlePoints.size() + (j-1);
-			i4 = (i-1) * m_circle.m_circlePoints.size() + j;
+			i1 = i * numControlRadiiInc + j;
+			i2 = i * numControlRadiiInc + (j-1);
+			i3 = (i-1) * numControlRadiiInc + (j-1);
+			i4 = (i-1) * numControlRadiiInc + j;
 
 			// Quad
 			m_surface.m_mesh.m_indices.push_back(i1);

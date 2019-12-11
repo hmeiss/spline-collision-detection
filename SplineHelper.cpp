@@ -161,10 +161,16 @@ void LoadSplineModel(const std::string& filePath, SplineModelV6& splineModel)
 	{
 		std::cout << "Error reading control points: " << filePath << std::endl;
 	}
-	//for (int i=0;i<splineModel.controlPoints.size();++i)
-	//{
-	//	std::cout << splineModel.controlPoints[i] << std::endl;
-	//}
+}
+
+
+void TransformSplineModelToUniformRadius(SplineModelV6& splineModel, const float radius)
+{
+	const size_t numControlPoints = splineModel.controlRadii.size();
+	const size_t numControlPointRadii = splineModel.controlRadii[0].size();
+	for (size_t i=0; i<numControlPoints; ++i)
+		for (size_t j=0; j<numControlPointRadii; ++j)
+			splineModel.controlRadii[i][j] = splineModel.controlRadii[i][j].normalized() * radius;
 }
 
 float RandomNumber(float Min, float Max)
