@@ -8,6 +8,8 @@ set (CMAKE_CXX_STANDARD 11)
 #Verbose Makefile Build
 set(CMAKE_VERBOSE_MAKEFILE On)
 
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -msse -msse2 -msse3")
+
 # OpenGL
 find_package(OpenGL REQUIRED)
 
