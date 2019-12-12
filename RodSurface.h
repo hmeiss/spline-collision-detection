@@ -33,6 +33,7 @@ public:
 	BilinearSurface m_surface;
 	Circle m_circle {1.0f};
 	std::vector<float> m_controlRadi;
+	float m_uniformRadius {0.1f};
 	float m_minRadius;// = 0.025f;
 	float m_maxRadius;// = 0.05f;
 	SplineModelV6 m_splineModel;

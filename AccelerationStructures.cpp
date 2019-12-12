@@ -236,6 +236,61 @@ Node* BottomUpBVTree(std::vector<Node*>& leaves)
 	return ret;
 }
 
+
+NodeV6* BottomUpBVTreeV6(std::vector<NodeV6*>& leaves)
+{
+	int numObjects = leaves.size();
+	bool left = true;
+	int li = 0;
+	int ri = numObjects - 1;
+
+	std::vector<NodeV6*>* tmp1 = new std::vector<NodeV6*>;
+	std::vector<NodeV6*>* tmp2 = new std::vector<NodeV6*>;
+	tmp1->reserve(leaves.size());
+	tmp2->reserve(leaves.size());
+	*tmp1 = leaves;
+	while (numObjects > 1)
+	{
+		for (int i=0; i<tmp1->size();i+=2)
+		{
+			if (i+1 < tmp1->size())
+			{
+				NodeV6* newPair = new NodeV6;
+				newPair->type = NODE;
+				newPair->left = (*tmp1)[i];
+				newPair->right = (*tmp1)[i+1];
+				SphereEnclosingSpheres((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
+				tmp2->push_back(newPair);
+			}
+			else
+			{
+				tmp2->push_back((*tmp1)[i]);
+			}
+		}
+		numObjects = tmp2->size();
+		std::vector<NodeV6*>* x = tmp1;
+		tmp1 = tmp2;
+		tmp2 = x;
+		tmp2->clear();
+		//while (li < numObjects / 2)
+		//{
+		//	newPair->left = leaves[li];
+		//	newPair->right = leaves[li+1];
+		//	SphereEnclosingSpheres(leaves[li]->bv, leaves[li+1]->bv, newPair->bv);
+		//	leaves[li+1] = newPair;
+		//	li++;
+		//}
+	}
+	// At the end both "pointers" (li,ri) point at the same index
+	
+	NodeV6* ret = (*tmp1)[0];
+	delete tmp1;
+	delete tmp2;
+
+	return ret;
+}
+
+
 //Node* BottomUpBVTree(std::vector<Node*>& leaves)
 //{
 //	int numObjects = leaves.size();
@@ -325,9 +380,45 @@ void GenerateSphereFromTree(Node* root, std::vector<Mesh>& meshes)
 	GenerateSphereFromTree(root->right, meshes);
 }
 
+
+void GenerateSphereFromTreeV6(NodeV6* root, std::vector<Mesh>& meshes)
+{
+	if (root == NULL)
+	{
+		std::cout << "NULL should not happen" << std::endl;
+		return;
+	}
+	Mesh tmp;
+	meshes.push_back(tmp);
+	Mesh& mesh = meshes.back();
+	mesh.m_model = Eigen::Translation3f(root->bv.pos);
+	//mesh.m_model = Eigen::Translation3f(3,0,0);
+	GenerateSphereMesh(mesh, root->bv.r, 20, 20);
+	if (root->type == LEAF)
+	{
+		return;
+	}
+	GenerateSphereFromTreeV6(root->left, meshes);
+	GenerateSphereFromTreeV6(root->right, meshes);
+}
+
+
 void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes)
 {
 	for (Node* leaf : leaves)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(5,0,0);
+		GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
+	}
+}
+
+void GenerateSphereFromLeavesV6(std::vector<NodeV6*> leaves, std::vector<Mesh>& meshes)
+{
+	for (NodeV6* leaf : leaves)
 	{
 		Mesh tmp;
 		meshes.push_back(tmp);
@@ -538,6 +629,46 @@ void ConstructLeavesBilinearSurface(RodSurface& rodSurface, std::vector<Node*>& 
 	}
 }
 
+
+void ConstructLeavesBilinearSurfaceV6(RodSurfaceV6& rodSurface, std::vector<NodeV6*>& leaves)
+{
+	const size_t numControlPoints = rodSurface.m_splineModel.controlPoints.size();
+	NodeV6* nodes = new NodeV6[numControlPoints - 3];
+
+	for (int i=0; i<numControlPoints-3; i++)
+	{
+		Eigen::Vector3f p0,p1,p2,p3;
+		p0 = rodSurface.m_splineModel.controlPoints[i];
+		p1 = rodSurface.m_splineModel.controlPoints[i+1];
+		p2 = rodSurface.m_splineModel.controlPoints[i+2];
+		p3 = rodSurface.m_splineModel.controlPoints[i+3];
+
+		nodes[i].controlPoints.push_back(p0);
+		nodes[i].controlPoints.push_back(p1);
+		nodes[i].controlPoints.push_back(p2);
+		nodes[i].controlPoints.push_back(p3);
+		//nodes[i].radiusRod = spline.m_radiusRod;
+		nodes[i].radiusRod = rodSurface.m_uniformRadius;
+
+		nodes[i].type = LEAF;
+		nodes[i].left = NULL;
+		nodes[i].right = NULL;
+
+		Eigen::Vector3f h = (p2-p1) * 0.5;
+		nodes[i].bv.pos = h + p1;
+		//nodes[i].bv.pos = (p1+p2) * 0.5;
+		nodes[i].bv.r = h.norm();
+
+		// tmp/quick solution
+		nodes[i].rodSurface = &rodSurface;
+		nodes[i].splineModel = &rodSurface.m_splineModel;
+		nodes[i].startCPIndex = i;
+
+		leaves.push_back(&nodes[i]);
+	}
+}
+
+
 // A Endo, B Colon
 void BVHCollisionCircleSurface(Node* a, Node* b, CollisionResult& result)
 {
@@ -649,6 +780,61 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result)
 	}
 }
 
+// A Endo, B Colon
+void BVHCollisionBilinearSurfaceV6(NodeV6* a, NodeV6* b, CollisionResult& result)
+{
+	if (!TestSpheres(a->bv,b->bv))
+		return;
+	if (a->type == LEAF && b->type == LEAF)
+	{
+		if (a->splinePoints.empty())
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		if (b->splinePoints.empty())
+		{
+			//std::cout << "wad" << std::endl;
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
+			// liniar interpolate radius segments, + hash (pos, radius)
+			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, 10);
+			//for (int i=0;i<b->radiusLines.size();i++)
+			//{
+			//	for (int j=0;j<b->radiusLines[i].size();j++)
+			//	{
+			//		//std::cout << "wa " << i << " " << j <<  std::endl;
+			//		result.linePoints.push_back(b->radiusLines[i][j].first);
+			//		result.linePoints.push_back(b->radiusLines[i][j].second);
+			//		//std::cout << "l0l" << std::endl;
+			//	}	
+			//}
+		}
+		//std::cout << "called" << std::endl;
+		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+
+		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+
+		//std::cout << a->radiusRod << std::endl;
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
+	}
+	else
+	{
+		if (a->type == LEAF)
+		{
+			//if (b->left != NULL)
+				BVHCollisionBilinearSurfaceV6(a, b->left, result);
+			//if (b->right != NULL)
+				BVHCollisionBilinearSurfaceV6(a, b->right, result);
+		}
+		else
+		{
+			//if (a->left != NULL)
+				BVHCollisionBilinearSurfaceV6(a->left, b, result);
+			//if (a->right != NULL)
+				BVHCollisionBilinearSurfaceV6(a->right, b, result);
+		}
+	}
+}
+
 void MapEndoPointsToColonRadii(std::unordered_map<Eigen::Vector3f*, std::pair<float, Eigen::Vector3f*>>& endoColonMap,
 		std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>>& colonRadiiMap,
 		std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>>& endoToColonRadiiMap)
@@ -659,6 +845,47 @@ void MapEndoPointsToColonRadii(std::unordered_map<Eigen::Vector3f*, std::pair<fl
 
 
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
+{
+	const float delta = 1.0f / static_cast<float>(nSegments);
+
+	const unsigned int indexP1 = startCPIndex + 1;
+	const unsigned int indexP2 = startCPIndex + 2;
+
+	const unsigned int circleSegments = splineModel->controlRadii[indexP1].size();
+	colonRadiiMap.reserve(nSegments);
+
+	unsigned int intervalIndex = 0;
+	// need to interpolate positions instead of radi
+	for (float t=delta;t<1.0f;t+=delta) // first vec
+	{
+		colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
+		std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& array =	colonRadiiMap[&(splinePoints[intervalIndex])];
+		array.reserve(circleSegments);
+		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
+		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+		for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
+		{
+			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
+			Eigen::Vector3f radiusPos;
+			if (i < circleSegments)
+				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
+			else
+				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+
+			//posRadius[&(splinePoints[intervalIndex])] = radius;
+			// need basis
+			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
+			array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
+			previousRadiusPos = radiusPos;
+		}
+		++intervalIndex;
+	}		
+}
+
+
+void LinearInterpolateRadiusBilinearV6(const SplineModelV6* splineModel, const unsigned int startCPIndex,
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
 	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
 {

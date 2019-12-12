@@ -61,6 +61,25 @@ struct Node
 	//CatmullRom* object;
 };
 
+struct NodeV6
+{
+	TYPE type;
+	NodeV6* left;
+	NodeV6* right;
+	Sphere bv;
+	std::vector<Eigen::Vector3f> controlPoints;
+	std::vector<Eigen::Vector3f> splinePoints;
+	float radiusRod;
+	//float controlRadi[4];
+	
+	SplineModelV6* splineModel;
+	unsigned int startCPIndex;
+	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>> radiusLines;
+
+	RodSurfaceV6* rodSurface;
+	
+};
+
 struct CollisionResult
 {
 	std::vector<Eigen::Vector3f> linePoints;
@@ -98,8 +117,16 @@ void BVHCollisionBilinearSurface(Node* a, Node* b, CollisionResult& result);
 void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
 	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
-//void LinearInterpolateRadiusBilinear(const SplineModel* splineModel, const unsigned int startCPIndex,
-//	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& radiusLines, const unsigned int nSegments);
+
+
+NodeV6* BottomUpBVTreeV6(std::vector<NodeV6*>& leaves);
+void ConstructLeavesBilinearSurfaceV6(RodSurfaceV6& rodSurface, std::vector<NodeV6*>& leaves);
+void BVHCollisionBilinearSurfaceV6(NodeV6* a, NodeV6* b, CollisionResult& result);
+void LinearInterpolateRadiusBilinearV6(const SplineModelV6* splineModel, const unsigned int startCPIndex,
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
+void GenerateSphereFromLeavesV6(std::vector<NodeV6*> leaves, std::vector<Mesh>& meshes);
+void GenerateSphereFromTreeV6(NodeV6* root, std::vector<Mesh>& meshes);
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
 void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);
