@@ -67,6 +67,7 @@ struct NodeV6
 	NodeV6* left;
 	NodeV6* right;
 	Sphere bv;
+	AABB bv1;
 	std::vector<Eigen::Vector3f> controlPoints;
 	std::vector<Eigen::Vector3f> splinePoints;
 	float radiusRod;

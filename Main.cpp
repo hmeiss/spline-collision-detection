@@ -1161,6 +1161,12 @@ struct Example6
 		//	sphere.m_model = model * sphere.m_model;
 		//	sphere.Buffer();
 		//}
+
+		AABB aabb;
+		aabb.min = Eigen::Vector3f(0,0,0);
+		aabb.max = Eigen::Vector3f(1,2,1);
+		GenerateAABBMesh(s, aabb);
+		s.m_color = Eigen::Vector4f(1,0,0,1);
 	}
 
 	void Draw(float dt)
@@ -1272,6 +1278,18 @@ struct Example6
 			meshShader.SetUniform("ObjectColors", lightEye);
 			s.Draw(g_camera);
 		}
+			Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+			meshShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+			meshShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			meshShader.SetUniform("NormalMatrix", normalMatrix);
+			meshShader.SetUniform("ObjectColor", s.m_color);
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			meshShader.SetUniform("ObjectColors", lightEye);
+			s.Draw(g_camera);
 		meshShader.UnUse();
 
 

@@ -4,6 +4,7 @@
 #include <vector>
 #include <Eigen/Dense>
 #include "Camera.h"
+#include "BoundingVolumes.h"
 
 struct Vertex
 {
@@ -66,5 +67,6 @@ public:
 
 
 void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCount);
+void GenerateAABBMesh(Mesh& mesh, const AABB& aabb);
 
 #endif
