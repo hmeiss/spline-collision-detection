@@ -145,6 +145,27 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 	return linePoints;
 }
 
+void CollisionResult::SetLeavesEndo(const std::vector<NodeV7*>& nodes)
+{
+	const size_t size = nodes.size();
+	pairsToBeSampled.reserve(size);
+
+	for (size_t i=0;i<size;i++)
+		pairsToBeSampled[nodes[i]] = std::vector<NodeV7*>();
+}
+
+void CollisionResult::DistPairsSampleInParallel()
+{
+	std::vector<std::thread> v;
+	v.reserve(pairsToBeSampled.size();
+		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+	for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
+	{
+		v.emplace_back(DistSampleCPU, it->first	
+	}
+
+}
+
 //void CollisionResult::FilterCollisionPoints()
 //{
 //	for (int i=0; i<linePoints.size(); i++)
@@ -1031,6 +1052,60 @@ void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result
 		}
 		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+
+		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+
+		//std::cout << a->radiusRod << std::endl;
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
+	}
+	else
+	{
+		if (a->type == LEAF)
+		{
+			//if (b->left != NULL)
+				BVHCollisionBilinearSurfaceV7(a, b->left, result);
+			//if (b->right != NULL)
+				BVHCollisionBilinearSurfaceV7(a, b->right, result);
+		}
+		else
+		{
+			//if (a->left != NULL)
+				BVHCollisionBilinearSurfaceV7(a->left, b, result);
+			//if (a->right != NULL)
+				BVHCollisionBilinearSurfaceV7(a->right, b, result);
+		}
+	}
+}
+
+void BVHCollisionBilinearSurfaceParallelV7(NodeV7* a, NodeV7* b, CollisionResult& result)
+{
+	if (!TestAABBs(a->bv,b->bv))
+		return;
+	if (a->type == LEAF && b->type == LEAF)
+	{
+		if (a->splinePoints.empty())
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		if (b->splinePoints.empty())
+		{
+			//std::cout << "wad" << std::endl;
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
+			// liniar interpolate radius segments, + hash (pos, radius)
+			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, 10);
+			//for (int i=0;i<b->radiusLines.size();i++)
+			//{
+			//	for (int j=0;j<b->radiusLines[i].size();j++)
+			//	{
+			//		//std::cout << "wa " << i << " " << j <<  std::endl;
+			//		result.linePoints.push_back(b->radiusLines[i][j].first);
+			//		result.linePoints.push_back(b->radiusLines[i][j].second);
+			//		//std::cout << "l0l" << std::endl;
+			//	}	
+			//}
+		}
+		//std::cout << "called" << std::endl;
+		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 
 		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
 

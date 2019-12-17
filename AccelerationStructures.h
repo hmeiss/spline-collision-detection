@@ -108,6 +108,10 @@ struct CollisionResult
 	float subRadius;
 	float endoRadius;
 
+	std::unordered_map<NodeV7*, std::vector<NodeV7*>> pairsToBeSampled;
+	void SetLeavesEndo(const std::vector<NodeV7*>& nodes);
+	void DistPairsSampleInParallel();
+
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsCircle();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsBilinear();

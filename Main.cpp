@@ -1406,7 +1406,13 @@ struct Example7
 
 		NodeV7* rootA = BottomUpBVTreeV7(leavesA);
 		NodeV7* rootB = BottomUpBVTreeV7(leavesB);
-		BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+		
+		r.SetLeavesEndo();
+		// Single thread
+		//BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+		BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
+		r.DistPairsSampleInParallel();
+
 		r.endoRadius = endo.m_uniformRadius;
 		r.CalcCollisionPointsBilinear();
 		auto end = std::chrono::high_resolution_clock::now();
