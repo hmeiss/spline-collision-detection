@@ -1407,7 +1407,7 @@ struct Example7
 		NodeV7* rootA = BottomUpBVTreeV7(leavesA);
 		NodeV7* rootB = BottomUpBVTreeV7(leavesB);
 		
-		r.SetLeavesEndo();
+		//r.SetLeavesEndo(leavesA);
 		// Single thread
 		//BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
 		BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);

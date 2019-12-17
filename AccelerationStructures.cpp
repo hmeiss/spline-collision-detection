@@ -157,13 +157,22 @@ void CollisionResult::SetLeavesEndo(const std::vector<NodeV7*>& nodes)
 void CollisionResult::DistPairsSampleInParallel()
 {
 	std::vector<std::thread> v;
-	v.reserve(pairsToBeSampled.size();
+	v.reserve(pairsToBeSampled.size());
+	//std::cout << pairsToBeSampled.size() << std::endl;
 		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 	for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
-	{
-		v.emplace_back(DistSampleCPU, it->first	
-	}
+		v.emplace_back(&CollisionResult::DistPairsSampleInParallelHelp, this, std::ref(it->first), std::ref(it->second));
+	//for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
+	//	v.push_back(std::thread(&CollisionResult::DistPairsSampleInParallelHelp, this, it->first, it->second));
+	for (std::thread& t : v)
+		t.join();	
 
+}
+
+void CollisionResult::DistPairsSampleInParallelHelp(NodeV7* a, std::vector<NodeV7*>& b)
+{
+	for (NodeV7* bb : b)
+		DistSampleCPU(a->splinePoints, bb->splinePoints, a->radiusRod, map); 
 }
 
 //void CollisionResult::FilterCollisionPoints()
@@ -1104,6 +1113,7 @@ void BVHCollisionBilinearSurfaceParallelV7(NodeV7* a, NodeV7* b, CollisionResult
 			//	}	
 			//}
 		}
+		result.pairsToBeSampled[a].push_back(b);
 		//std::cout << "called" << std::endl;
 		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 
@@ -1118,16 +1128,16 @@ void BVHCollisionBilinearSurfaceParallelV7(NodeV7* a, NodeV7* b, CollisionResult
 		if (a->type == LEAF)
 		{
 			//if (b->left != NULL)
-				BVHCollisionBilinearSurfaceV7(a, b->left, result);
+				BVHCollisionBilinearSurfaceParallelV7(a, b->left, result);
 			//if (b->right != NULL)
-				BVHCollisionBilinearSurfaceV7(a, b->right, result);
+				BVHCollisionBilinearSurfaceParallelV7(a, b->right, result);
 		}
 		else
 		{
 			//if (a->left != NULL)
-				BVHCollisionBilinearSurfaceV7(a->left, b, result);
+				BVHCollisionBilinearSurfaceParallelV7(a->left, b, result);
 			//if (a->right != NULL)
-				BVHCollisionBilinearSurfaceV7(a->right, b, result);
+				BVHCollisionBilinearSurfaceParallelV7(a->right, b, result);
 		}
 	}
 }

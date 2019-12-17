@@ -5,6 +5,7 @@
 #include "BoundingVolumes.h"
 #include "SplineCollDet.h"
 #include "RodSurface.h"
+#include <thread>
 
 
 
@@ -111,6 +112,7 @@ struct CollisionResult
 	std::unordered_map<NodeV7*, std::vector<NodeV7*>> pairsToBeSampled;
 	void SetLeavesEndo(const std::vector<NodeV7*>& nodes);
 	void DistPairsSampleInParallel();
+	void DistPairsSampleInParallelHelp(NodeV7* a, std::vector<NodeV7*>& b);
 
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsCircle();
@@ -161,6 +163,7 @@ void LinearInterpolateRadiusBilinearV7(const SplineModelV6* splineModel, const u
 	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
 void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes);
 void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes);
+void BVHCollisionBilinearSurfaceParallelV7(NodeV7* a, NodeV7* b, CollisionResult& result);
 
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
