@@ -1163,10 +1163,11 @@ struct Example6
 		//}
 
 		AABB aabb;
-		aabb.min = Eigen::Vector3f(0,0,0);
-		aabb.max = Eigen::Vector3f(1,2,1);
+		aabb.min = Eigen::Vector3f(0,0,-1);
+		aabb.max = Eigen::Vector3f(1,1,0);
 		GenerateAABBMesh(s, aabb);
 		s.m_color = Eigen::Vector4f(1,0,0,1);
+		s.Buffer();
 	}
 
 	void Draw(float dt)
@@ -1406,7 +1407,7 @@ int main(int argc, char *argv[])
 	g_camera.SetClipping(.1, 1000);
 	g_camera.SetFOV(45.0f);
 
-	//glEnable(GL_CULL_FACE);
+	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
 	//glEnable(GL_BLEND);
 	//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
