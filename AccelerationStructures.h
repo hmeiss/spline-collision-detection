@@ -67,7 +67,6 @@ struct NodeV6
 	NodeV6* left;
 	NodeV6* right;
 	Sphere bv;
-	AABB bv1;
 	std::vector<Eigen::Vector3f> controlPoints;
 	std::vector<Eigen::Vector3f> splinePoints;
 	float radiusRod;
@@ -78,7 +77,24 @@ struct NodeV6
 	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>> radiusLines;
 
 	RodSurfaceV6* rodSurface;
+};
+
+struct NodeV7
+{
+	TYPE type;
+	NodeV7* left;
+	NodeV7* right;
+	AABB bv;
+	std::vector<Eigen::Vector3f> controlPoints;
+	std::vector<Eigen::Vector3f> splinePoints;
+	float radiusRod;
+	//float controlRadi[4];
 	
+	SplineModelV6* splineModel;
+	unsigned int startCPIndex;
+	std::vector<std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>> radiusLines;
+
+	RodSurfaceV6* rodSurface;
 };
 
 struct CollisionResult
@@ -98,6 +114,9 @@ struct CollisionResult
 };
 
 void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);
+void AABBEnclosingAABBs(const AABB& a0, const AABB& a1, AABB& a);
+void CalculateAABBMinMax(const std::vector<const std::vector<Eigen::Vector3f>*>& points,
+		Eigen::Vector3f& min, Eigen::Vector3f& max);
 
 // Spline - Spline (catmull)
 void ConstructLeavesCatmullRom(CatmullRom& spline, std::vector<Node*>& leaves);
@@ -128,6 +147,17 @@ void LinearInterpolateRadiusBilinearV6(const SplineModelV6* splineModel, const u
 	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
 void GenerateSphereFromLeavesV6(std::vector<NodeV6*> leaves, std::vector<Mesh>& meshes);
 void GenerateSphereFromTreeV6(NodeV6* root, std::vector<Mesh>& meshes);
+
+
+NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves);
+void ConstructLeavesBilinearSurfaceV7(RodSurfaceV6& rodSurface, std::vector<NodeV7*>& leaves);
+void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result);
+void LinearInterpolateRadiusBilinearV7(const SplineModelV6* splineModel, const unsigned int startCPIndex,
+	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
+	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments);
+void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes);
+void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes);
+
 
 void MostSeparatedPointsOnAABB(int& min, int&max, std::vector<Eigen::Vector3f>& pt);
 void SphereFromDistantPoints(Sphere &s, std::vector<Eigen::Vector3f>& pt);

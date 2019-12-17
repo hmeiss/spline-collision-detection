@@ -1,7 +1,7 @@
 #include "BoundingVolumes.h"
 
 
-int TestAABBs(AABB& a, AABB& b)
+int TestAABBs(const AABB& a, const AABB& b)
 {
 	// Exit with no intersection if separated along an axis
 	if (a.max[0] < b.min[0] || a.min[0] > b.max[0]) return 0;

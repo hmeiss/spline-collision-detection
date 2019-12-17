@@ -36,6 +36,16 @@ void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s)
 	}
 }
 
+void AABBEnclosingAABBs(const AABB& a0, const AABB& a1, AABB& a)
+{
+	a.min[0] = std::min(a0.min[0], a1.min[0]);
+	a.min[1] = std::min(a0.min[1], a1.min[1]);
+	a.min[2] = std::min(a0.min[2], a1.min[2]);
+	a.max[0] = std::max(a0.max[0], a1.max[0]);
+	a.max[1] = std::max(a0.max[1], a1.max[1]);
+	a.max[2] = std::max(a0.max[2], a1.max[2]);
+}
+
 std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPoints()
 {
 	linePoints.clear();
@@ -290,6 +300,60 @@ NodeV6* BottomUpBVTreeV6(std::vector<NodeV6*>& leaves)
 	return ret;
 }
 
+NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves)
+{
+	int numObjects = leaves.size();
+	bool left = true;
+	int li = 0;
+	int ri = numObjects - 1;
+
+	std::vector<NodeV7*>* tmp1 = new std::vector<NodeV7*>;
+	std::vector<NodeV7*>* tmp2 = new std::vector<NodeV7*>;
+	tmp1->reserve(leaves.size());
+	tmp2->reserve(leaves.size());
+	*tmp1 = leaves;
+	while (numObjects > 1)
+	{
+		for (int i=0; i<tmp1->size();i+=2)
+		{
+			if (i+1 < tmp1->size())
+			{
+				NodeV7* newPair = new NodeV7;
+				newPair->type = NODE;
+				newPair->left = (*tmp1)[i];
+				newPair->right = (*tmp1)[i+1];
+				//SphereEnclosingSpheres((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
+				AABBEnclosingAABBs((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
+				tmp2->push_back(newPair);
+			}
+			else
+			{
+				tmp2->push_back((*tmp1)[i]);
+			}
+		}
+		numObjects = tmp2->size();
+		std::vector<NodeV7*>* x = tmp1;
+		tmp1 = tmp2;
+		tmp2 = x;
+		tmp2->clear();
+		//while (li < numObjects / 2)
+		//{
+		//	newPair->left = leaves[li];
+		//	newPair->right = leaves[li+1];
+		//	SphereEnclosingSpheres(leaves[li]->bv, leaves[li+1]->bv, newPair->bv);
+		//	leaves[li+1] = newPair;
+		//	li++;
+		//}
+	}
+	// At the end both "pointers" (li,ri) point at the same index
+	
+	NodeV7* ret = (*tmp1)[0];
+	delete tmp1;
+	delete tmp2;
+
+	return ret;
+}
+
 
 //Node* BottomUpBVTree(std::vector<Node*>& leaves)
 //{
@@ -402,6 +466,28 @@ void GenerateSphereFromTreeV6(NodeV6* root, std::vector<Mesh>& meshes)
 	GenerateSphereFromTreeV6(root->right, meshes);
 }
 
+void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes)
+{
+	if (root == NULL)
+	{
+		std::cout << "NULL should not happen" << std::endl;
+		return;
+	}
+	Mesh tmp;
+	meshes.push_back(tmp);
+	Mesh& mesh = meshes.back();
+	//mesh.m_model = Eigen::Translation3f(root->bv.pos);
+	//mesh.m_model = Eigen::Translation3f(3,0,0);
+	//GenerateSphereMesh(mesh, root->bv.r, 20, 20);
+	GenerateAABBMesh(mesh, root->bv);
+	if (root->type == LEAF)
+	{
+		return;
+	}
+	GenerateAABBFromTreeV7(root->left, meshes);
+	GenerateAABBFromTreeV7(root->right, meshes);
+}
+
 
 void GenerateSphereFromLeaves(std::vector<Node*> leaves, std::vector<Mesh>& meshes)
 {
@@ -429,6 +515,19 @@ void GenerateSphereFromLeavesV6(std::vector<NodeV6*> leaves, std::vector<Mesh>& 
 	}
 }
 
+void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes)
+{
+	for (NodeV7* leaf : leaves)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		//mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(5,0,0);
+		//GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
+		GenerateAABBMesh(mesh, leaf->bv);
+	}
+}
 
 // Compute indices to the two most separated points of the (up to) six points
 // defining the AABB encompassing the point set. Return these as min and max.
@@ -668,6 +767,75 @@ void ConstructLeavesBilinearSurfaceV6(RodSurfaceV6& rodSurface, std::vector<Node
 	}
 }
 
+void ConstructLeavesBilinearSurfaceV7(RodSurfaceV6& rodSurface, std::vector<NodeV7*>& leaves)
+{
+	const size_t numControlPoints = rodSurface.m_splineModel.controlPoints.size();
+	NodeV7* nodes = new NodeV7[numControlPoints - 3];
+
+	for (int i=0; i<numControlPoints-3; i++)
+	{
+		Eigen::Vector3f p0,p1,p2,p3;
+		p0 = rodSurface.m_splineModel.controlPoints[i];
+		p1 = rodSurface.m_splineModel.controlPoints[i+1];
+		p2 = rodSurface.m_splineModel.controlPoints[i+2];
+		p3 = rodSurface.m_splineModel.controlPoints[i+3];
+
+		nodes[i].controlPoints.push_back(p0);
+		nodes[i].controlPoints.push_back(p1);
+		nodes[i].controlPoints.push_back(p2);
+		nodes[i].controlPoints.push_back(p3);
+		//nodes[i].radiusRod = spline.m_radiusRod;
+		nodes[i].radiusRod = rodSurface.m_uniformRadius;
+
+		nodes[i].type = LEAF;
+		nodes[i].left = NULL;
+		nodes[i].right = NULL;
+
+		//Eigen::Vector3f h = (p2-p1) * 0.5;
+		//nodes[i].bv.pos = h + p1;
+		//nodes[i].bv.pos = (p1+p2) * 0.5;
+		//nodes[i].bv.r = h.norm();
+		std::vector<const std::vector<Eigen::Vector3f>*> points;
+		points.push_back(&rodSurface.m_splineModel.controlRadiiPos[i+1]);
+		points.push_back(&rodSurface.m_splineModel.controlRadiiPos[i+2]);
+		CalculateAABBMinMax(points, nodes[i].bv.min, nodes[i].bv.max);
+
+		// tmp/quick solution
+		nodes[i].rodSurface = &rodSurface;
+		nodes[i].splineModel = &rodSurface.m_splineModel;
+		nodes[i].startCPIndex = i;
+
+		leaves.push_back(&nodes[i]);
+	}
+}
+
+void CalculateAABBMinMax(const std::vector<const std::vector<Eigen::Vector3f>*>& points,
+		Eigen::Vector3f& min, Eigen::Vector3f& max)
+{
+	min = max = (*points[0])[0];
+	const size_t numPointSets = points.size();
+	const size_t numPoints = points[0]->size();
+	for (size_t i=0;i<numPointSets;i++)
+	{
+		for (size_t j=0;j<numPoints;j++)
+		{
+			if ((*points[i])[j][0] < min[0])
+				min[0] = (*points[i])[j][0];
+			if ((*points[i])[j][1] < min[1])
+				min[1] = (*points[i])[j][1];
+			if ((*points[i])[j][2] < min[2])
+				min[2] = (*points[i])[j][2];
+
+			if ((*points[i])[j][0] > max[0])
+				max[0] = (*points[i])[j][0];
+			if ((*points[i])[j][1] > max[1])
+				max[1] = (*points[i])[j][1];
+			if ((*points[i])[j][2] > max[2])
+				max[2] = (*points[i])[j][2];
+		}
+	}
+}	
+
 
 // A Endo, B Colon
 void BVHCollisionCircleSurface(Node* a, Node* b, CollisionResult& result)
@@ -831,6 +999,60 @@ void BVHCollisionBilinearSurfaceV6(NodeV6* a, NodeV6* b, CollisionResult& result
 				BVHCollisionBilinearSurfaceV6(a->left, b, result);
 			//if (a->right != NULL)
 				BVHCollisionBilinearSurfaceV6(a->right, b, result);
+		}
+	}
+}
+
+void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result)
+{
+	if (!TestAABBs(a->bv,b->bv))
+		return;
+	if (a->type == LEAF && b->type == LEAF)
+	{
+		if (a->splinePoints.empty())
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+		if (b->splinePoints.empty())
+		{
+			//std::cout << "wad" << std::endl;
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
+			// liniar interpolate radius segments, + hash (pos, radius)
+			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
+			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, 10);
+			//for (int i=0;i<b->radiusLines.size();i++)
+			//{
+			//	for (int j=0;j<b->radiusLines[i].size();j++)
+			//	{
+			//		//std::cout << "wa " << i << " " << j <<  std::endl;
+			//		result.linePoints.push_back(b->radiusLines[i][j].first);
+			//		result.linePoints.push_back(b->radiusLines[i][j].second);
+			//		//std::cout << "l0l" << std::endl;
+			//	}	
+			//}
+		}
+		//std::cout << "called" << std::endl;
+		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
+
+		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
+
+		//std::cout << a->radiusRod << std::endl;
+		//DistSampleCPU_old(a->splinePoints, b->splinePoints, a->radiusRod - b->radiusRod, result.linePoints); 
+		//std::cout << ": " << result.linePoints.size() << std::endl;
+	}
+	else
+	{
+		if (a->type == LEAF)
+		{
+			//if (b->left != NULL)
+				BVHCollisionBilinearSurfaceV7(a, b->left, result);
+			//if (b->right != NULL)
+				BVHCollisionBilinearSurfaceV7(a, b->right, result);
+		}
+		else
+		{
+			//if (a->left != NULL)
+				BVHCollisionBilinearSurfaceV7(a->left, b, result);
+			//if (a->right != NULL)
+				BVHCollisionBilinearSurfaceV7(a->right, b, result);
 		}
 	}
 }

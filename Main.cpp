@@ -1316,6 +1316,273 @@ struct Example6
 };
 
 
+struct Example7
+{
+	RodSurfaceV6 colon;
+	ShaderManager tessShader;
+	ShaderManager colonFlashlight;
+	ShaderManager* pShader;
+	ShaderManager meshShader;
+
+
+	RodSurfaceV6 endo;
+
+	std::vector<NodeV7*> leavesA, leavesB;
+	std::vector<Mesh> leavesMeshA, leavesMeshB;
+	CollisionResult r;
+	Line* line;
+	std::vector<Mesh> spheres;
+
+	Mesh s;
+
+
+
+	Example7()
+	{
+		tessShader.CompileShader("shader/BilinearPatch.vert", GLSLShader::VERTEX); 
+		tessShader.CompileShader("shader/BilinearPatch.frag", GLSLShader::FRAGMENT);
+		tessShader.CompileShader("shader/BilinearPatch.tcs", GLSLShader::TESS_CONTROL);
+		tessShader.CompileShader("shader/BilinearPatch.tes", GLSLShader::TESS_EVALUATION);
+		tessShader.AddAttribute("inVertex");
+		tessShader.AddAttribute("inNormal");
+		tessShader.LinkShaders();
+
+
+		colonFlashlight.CompileShader("shader/ColonFlashlight.vert", GLSLShader::VERTEX); 
+		colonFlashlight.CompileShader("shader/ColonFlashlight.frag", GLSLShader::FRAGMENT);
+		colonFlashlight.CompileShader("shader/ColonFlashlight.tcs", GLSLShader::TESS_CONTROL);
+		colonFlashlight.CompileShader("shader/ColonFlashlight.tes", GLSLShader::TESS_EVALUATION);
+		colonFlashlight.AddAttribute("inVertex");
+		colonFlashlight.AddAttribute("inNormal");
+		colonFlashlight.LinkShaders();
+
+
+		meshShader.CompileShader("shader/Object.vert", GLSLShader::VERTEX); 
+		meshShader.CompileShader("shader/Object.frag", GLSLShader::FRAGMENT);
+		meshShader.AddAttribute("inVertex");
+		meshShader.AddAttribute("inNormal");
+		//meshShader.AddAttribute("inTexCoord");
+		meshShader.LinkShaders();
+
+		Eigen::Affine3f model;
+		model = Eigen::AngleAxisf(M_PI, Vector3f::UnitY()) * Eigen::AngleAxisf(-0.5f*M_PI, Vector3f::UnitX());
+		model = model * Eigen::Scaling(Eigen::Vector3f(7,7,7));
+		colon.m_surface.m_mesh.m_model = model;
+		colon.m_surface.m_mesh.m_color = Eigen::Vector4f(0.968, 0.407, 0.490, 1.0);
+		
+		LoadSplineModel("VolumetricSpline.txt", colon.m_splineModel);
+		colon.GenerateSurface();
+
+		colon.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
+		glPatchParameteri( GL_PATCH_VERTICES, 4 );
+
+		// Set up Endo
+		endo.m_surface.m_mesh.m_model = model;
+		endo.m_surface.m_mesh.m_color = Eigen::Vector4f(0.1, 0.1, 0.1, 1.0);
+		endo.m_uniformRadius = 0.005f;
+		
+		LoadSplineModel("VolumetricSpline.txt", endo.m_splineModel);
+		TransformSplineModelToUniformRadius(endo.m_splineModel, endo.m_uniformRadius);
+
+		endo.GenerateSurface();
+		endo.m_surface.m_mesh.m_primitiveMode = GL_PATCHES;
+
+		//// Collsion det
+		auto start = std::chrono::high_resolution_clock::now();
+		ConstructLeavesBilinearSurfaceV7(endo, leavesA);
+		ConstructLeavesBilinearSurfaceV7(colon, leavesB);
+
+		//std::cout << leavesB.size() << std::endl;
+
+		//GenerateSphereFromLeavesV6(leavesA, leavesMeshA);
+		//GenerateAABBFromLeavesV7(leavesA, spheres);
+
+		//for (Mesh& sphere : spheres)
+		//{
+		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		//	sphere.m_model = model * sphere.m_model;
+		//	sphere.Buffer();
+		//}
+
+		NodeV7* rootA = BottomUpBVTreeV7(leavesA);
+		NodeV7* rootB = BottomUpBVTreeV7(leavesB);
+		BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+		r.endoRadius = endo.m_uniformRadius;
+		r.CalcCollisionPointsBilinear();
+		auto end = std::chrono::high_resolution_clock::now();
+		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+
+		std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
+
+		line = new Line(1000, r.linePoints);
+		line->m_model = model;
+		line->m_colorID = g_colorID;
+		line->m_mvpID = g_mvpID;
+		line->m_color = Eigen::Vector4f(0.0, 0.8, 0.5, 1.0);
+
+
+		//GenerateAABBFromTreeV7(rootB, spheres);
+		//for (Mesh& sphere : spheres)
+		//{
+		//	sphere.m_color = Eigen::Vector4f(1,0,0,1);
+		//	sphere.m_model = model * sphere.m_model;
+		//	sphere.Buffer();
+		//}
+
+		//AABB aabb;
+		//aabb.min = Eigen::Vector3f(0,0,-1);
+		//aabb.max = Eigen::Vector3f(1,1,0);
+		//GenerateAABBMesh(s, aabb);
+		//s.m_color = Eigen::Vector4f(1,0,0,1);
+		//s.Buffer();
+	}
+
+	void Draw(float dt)
+	{
+		if (g_toggle_F)
+		{
+			pShader = &colonFlashlight;
+			pShader->Use();
+
+			Eigen::Matrix4f mvp = g_camera.MVP * colon.m_surface.m_mesh.m_model.matrix();
+			colonFlashlight.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = colon.m_surface.m_mesh.m_model.matrix();
+			colonFlashlight.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			colonFlashlight.SetUniform("NormalMatrix", normalMatrix);
+		
+			colonFlashlight.SetUniform("material.ambient", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.diffuse", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.specular", Eigen::Vector3f(0.968, 0.407, 0.490));
+			colonFlashlight.SetUniform("material.shininess", 32.0f);
+
+			colonFlashlight.SetUniform("light.position", g_camera.camera_position);
+			colonFlashlight.SetUniform("light.direction", g_camera.camera_direction);
+			colonFlashlight.SetUniform("light.cutOff", std::cos(degreesToRadians(12.5f)));
+			colonFlashlight.SetUniform("light.outerCutOff", std::cos(degreesToRadians(17.5f)));
+
+			colonFlashlight.SetUniform("light.ambient", Eigen::Vector3f(0.2f, 0.2f, 0.2f));
+			colonFlashlight.SetUniform("light.diffuse", Eigen::Vector3f(0.8f, 0.8f, 0.8f));
+			colonFlashlight.SetUniform("light.specular", Eigen::Vector3f(1.0f, 1.0f, 1.0f));
+
+			colonFlashlight.SetUniform("light.constant", 1.0f);
+			colonFlashlight.SetUniform("light.linear", 0.09f);
+			colonFlashlight.SetUniform("light.quadratic", 0.032f);
+
+			//std::cout << g_camera.camera_position[0] << " " 
+			//					<< g_camera.camera_position[1] << " "
+			//					<< g_camera.camera_position[2] << std::endl;
+			//std::cout << g_camera.camera_direction[0] << " " 
+			//					<< g_camera.camera_direction[1] << " "
+			//					<< g_camera.camera_direction[2] << std::endl;
+			colon.m_surface.Draw(g_camera);
+			pShader->UnUse();
+		}
+		else
+		{
+			pShader = &tessShader;
+			pShader->Use();
+
+			Eigen::Matrix4f mvp = g_camera.MVP * colon.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * colon.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			tessShader.SetUniform("NormalMatrix", normalMatrix);
+
+			tessShader.SetUniform("ObjectColor", colon.m_surface.m_mesh.m_color);
+
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			tessShader.SetUniform("ObjectColor", lightEye);
+
+			colon.m_surface.Draw(g_camera);
+
+			mvp = g_camera.MVP * endo.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelViewProjection", mvp);
+			modelview = g_camera.view * endo.m_surface.m_mesh.m_model.matrix();
+			tessShader.SetUniform("ModelView", modelview);
+			normalMatrix = (modelview.inverse()).transpose();
+			tessShader.SetUniform("NormalMatrix", normalMatrix);
+
+			tessShader.SetUniform("ObjectColor", endo.m_surface.m_mesh.m_color);
+
+			//lightPos {10.0, 10.0, 10.0, 1.0};
+			l = g_camera.view * lightPos;
+			//Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+			lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			tessShader.SetUniform("ObjectColor", lightEye);
+
+			endo.m_surface.Draw(g_camera);
+
+			pShader->UnUse();
+		}
+
+
+		g_shaderManager.Use();
+
+		//endo->DrawSpline(g_camera);
+		//endo->DrawRod(g_camera);
+		line->Draw(g_camera);
+
+		g_shaderManager.UnUse();
+
+		meshShader.Use();
+		//for (Mesh& s : leavesMeshB)
+		for (Mesh& s : spheres)
+		{
+			Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+			meshShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+			meshShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			meshShader.SetUniform("NormalMatrix", normalMatrix);
+			meshShader.SetUniform("ObjectColor", s.m_color);
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			meshShader.SetUniform("ObjectColors", lightEye);
+			s.Draw(g_camera);
+		}
+			Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+			meshShader.SetUniform("ModelViewProjection", mvp);
+			Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+			meshShader.SetUniform("ModelView", modelview);
+			Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+			meshShader.SetUniform("NormalMatrix", normalMatrix);
+			meshShader.SetUniform("ObjectColor", s.m_color);
+			Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+			Eigen::Vector4f l = g_camera.view * lightPos;
+			Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+			meshShader.SetUniform("ObjectColors", lightEye);
+			s.Draw(g_camera);
+		meshShader.UnUse();
+
+
+		//g_shaderManager.Use();
+		//Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvpID, 1, GL_FALSE, mvp.data());
+		//Eigen::Matrix4f modelview = g_camera.view * s.m_model.matrix();
+		//glUniformMatrix4fv(s.m_mvID, 1, GL_FALSE, modelview.data());
+		//Eigen::Matrix4f normalMatrix = (modelview.inverse()).transpose();
+		//glUniformMatrix4fv(s.m_normalID, 1, GL_FALSE, normalMatrix.data());
+
+		//glUniform4fv(s.m_colorID, 1, s.m_color.data());
+
+		//Eigen::Vector4f lightPos {10.0, 10.0, 10.0, 1.0};
+		//Eigen::Vector4f l = g_camera.view * lightPos;
+		////Eigen::Vector3f lightEye(l[0],l[1],l[2]);
+		//Eigen::Vector3f lightEye = Eigen::Vector3f(l[0],l[1],l[2]) / l[3];
+		//glUniform3fv(s.m_lightID, 1, lightEye.data());
+		//s.Draw(g_camera);
+		//g_shaderManager.UnUse();
+		
+	}
+};
+
+
 int main(int argc, char *argv[])
 {
   using namespace std;
@@ -1430,7 +1697,8 @@ int main(int argc, char *argv[])
 	//Example3 example3;
 	//Example4 example4;
 	//Example5 example5;
-	Example6 example6;
+	//Example6 example6;
+	Example7 example7;
 	
 	//Mesh s;
 	//s.m_vertices = { {Eigen::Vector3f(0,0,0), Eigen::Vector3f(0,0,1), Eigen::Vector2f(0,0)},
@@ -1474,7 +1742,8 @@ int main(int argc, char *argv[])
 		//example3.Draw(dt);
 		//example4.Draw(dt);
 		//example5.Draw(dt);
-		example6.Draw(dt);
+		//example6.Draw(dt);
+		example7.Draw(dt);
 
 
 		//Eigen::Matrix4f mvp = g_camera.MVP * s.m_model.matrix();
