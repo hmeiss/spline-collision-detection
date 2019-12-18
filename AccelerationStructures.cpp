@@ -160,19 +160,49 @@ void CollisionResult::DistPairsSampleInParallel()
 	v.reserve(pairsToBeSampled.size());
 	//std::cout << pairsToBeSampled.size() << std::endl;
 		//DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
-	for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
-		v.emplace_back(&CollisionResult::DistPairsSampleInParallelHelp, this, std::ref(it->first), std::ref(it->second));
 	//for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
-	//	v.push_back(std::thread(&CollisionResult::DistPairsSampleInParallelHelp, this, it->first, it->second));
-	for (std::thread& t : v)
-		t.join();	
+	//	v.emplace_back(&CollisionResult::DistPairsSampleInParallelHelp, this, std::ref(it->first), std::ref(it->second));
+	const size_t size = pairsToBeSampled.size();
+	//auto result = 
+	//pool.enqueue(&CollisionResult::DistPairsSampleInParallelHelp, 0, 0,0);
+	//auto re1 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(0,size/2,size);});
+	//auto re2 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(size/2,size,size);});
+
+	auto re1 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(0,size/4,size);});
+	auto re2 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(size/4,2*size/4,size);});
+	auto re3 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(2*size/4,3*size/4,size);});
+	auto re4 = pool.enqueue([=] () {DistPairsSampleInParallelHelp(3*size/4,size,size);});
+
+	//auto re1 = pool.enqueue_task([=] () {DistPairsSampleInParallelHelp(0,size/4,size);});
+	//auto re2 = pool.enqueue_task([=] () {DistPairsSampleInParallelHelp(size/4,2*size/4,size);});
+	//auto re3 = pool.enqueue_task([=] () {DistPairsSampleInParallelHelp(2*size/4,3*size/4,size);});
+	//auto re4 = pool.enqueue_task([=] () {DistPairsSampleInParallelHelp(3*size/4,size,size);});
+	//v.emplace_back(&CollisionResult::DistPairsSampleInParallelHelp, this, 0, size/2, size);
+	//v.emplace_back(&CollisionResult::DistPairsSampleInParallelHelp, this, size/2, size, size);
+	//for (std::thread& t : v)
+	//	t.join();	
+	re1.get();
+	re2.get();
+	re3.get();
+	re4.get();
 
 }
 
-void CollisionResult::DistPairsSampleInParallelHelp(NodeV7* a, std::vector<NodeV7*>& b)
+void CollisionResult::DistPairsSampleInParallelHelp(const unsigned int begin, const unsigned int end, const unsigned size)
 {
-	for (NodeV7* bb : b)
-		DistSampleCPU(a->splinePoints, bb->splinePoints, a->radiusRod, map); 
+	//for (NodeV7* bb : b)
+	//std::cout << pairsToBeSampled.size() << std::endl;
+	
+	auto it=pairsToBeSampled.begin();
+	std::advance(it, begin);
+	for (unsigned int i=begin; i<end; i++)
+	{
+		for (NodeV7* b : it->second)
+			DistSampleCPUParallel(it->first->splinePoints, b->splinePoints, map, mutex); 
+		++it;
+	}
+	//for (auto it=pairsToBeSampled.begin();it!=pairsToBeSampled.end();it++)
+	
 }
 
 //void CollisionResult::FilterCollisionPoints()

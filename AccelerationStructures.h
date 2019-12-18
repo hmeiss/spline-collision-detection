@@ -6,6 +6,8 @@
 #include "SplineCollDet.h"
 #include "RodSurface.h"
 #include <thread>
+#include "ThreadPool.h"
+#include <mutex>
 
 
 
@@ -109,10 +111,14 @@ struct CollisionResult
 	float subRadius;
 	float endoRadius;
 
+	std::mutex mutex;
+	ThreadPool pool {8};
+	//thread_pool pool;	
+
 	std::unordered_map<NodeV7*, std::vector<NodeV7*>> pairsToBeSampled;
 	void SetLeavesEndo(const std::vector<NodeV7*>& nodes);
 	void DistPairsSampleInParallel();
-	void DistPairsSampleInParallelHelp(NodeV7* a, std::vector<NodeV7*>& b);
+	void DistPairsSampleInParallelHelp(const unsigned int begin, const unsigned int end, const unsigned size);
 
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsCircle();
