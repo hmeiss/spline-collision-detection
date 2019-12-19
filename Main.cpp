@@ -1409,9 +1409,9 @@ struct Example7
 		
 		//r.SetLeavesEndo(leavesA);
 		// Single thread
-		//BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
-		BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
-		r.DistPairsSampleInParallel();
+		BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+		//BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
+		//r.DistPairsSampleInParallel();
 
 		r.endoRadius = endo.m_uniformRadius;
 		r.CalcCollisionPointsBilinear();
