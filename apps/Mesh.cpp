@@ -377,3 +377,40 @@ void GenerateAABBMesh(Mesh& mesh, const AABB& aabb)
 	mesh.m_indices.push_back(3);
 	mesh.m_indices.push_back(0);
 }
+
+
+void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes)
+{
+	for (NodeV7* leaf : leaves)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		//mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(5,0,0);
+		//GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
+		GenerateAABBMesh(mesh, leaf->bv);
+	}
+}
+
+void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes)
+{
+	if (root == NULL)
+	{
+		std::cout << "NULL should not happen" << std::endl;
+		return;
+	}
+	Mesh tmp;
+	meshes.push_back(tmp);
+	Mesh& mesh = meshes.back();
+	//mesh.m_model = Eigen::Translation3f(root->bv.pos);
+	//mesh.m_model = Eigen::Translation3f(3,0,0);
+	//GenerateSphereMesh(mesh, root->bv.r, 20, 20);
+	GenerateAABBMesh(mesh, root->bv);
+	if (root->type == LEAF)
+	{
+		return;
+	}
+	GenerateAABBFromTreeV7(root->left, meshes);
+	GenerateAABBFromTreeV7(root->right, meshes);
+}

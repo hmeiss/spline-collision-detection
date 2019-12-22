@@ -5,6 +5,7 @@
 #include <Eigen/Dense>
 #include "Camera.h"
 #include "BoundingVolumes.h"
+#include "AccelerationStructures.h"
 
 struct Vertex
 {
@@ -68,5 +69,9 @@ public:
 
 void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCount);
 void GenerateAABBMesh(Mesh& mesh, const AABB& aabb);
+
+void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes);
+void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes);
+
 
 #endif
