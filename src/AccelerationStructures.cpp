@@ -1035,26 +1035,12 @@ void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result
 	if (a->type == LEAF && b->type == LEAF)
 	{
 		if (a->splinePoints.empty())
-			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, 10, 1.0);
+			CatmullRom::Evaluate(a->controlPoints, a->splinePoints, result.controlPointSegments, 1.0);
 		if (b->splinePoints.empty())
 		{
-			//std::cout << "wad" << std::endl;
-			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, 10, 1.0); 
-			// liniar interpolate radius segments, + hash (pos, radius)
-			//LinearInterpolateRadiusAndHash(b->controlRadi, b->splinePoints, 10, result.posRadius);
-			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, 10);
-			//for (int i=0;i<b->radiusLines.size();i++)
-			//{
-			//	for (int j=0;j<b->radiusLines[i].size();j++)
-			//	{
-			//		//std::cout << "wa " << i << " " << j <<  std::endl;
-			//		result.linePoints.push_back(b->radiusLines[i][j].first);
-			//		result.linePoints.push_back(b->radiusLines[i][j].second);
-			//		//std::cout << "l0l" << std::endl;
-			//	}	
-			//}
+			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, result.controlPointSegments, 1.0); 
+			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, result.controlRadiiSegments);
 		}
-		//std::cout << "called" << std::endl;
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 
 		//DistSampleBilinearCPU(a->splinePoints, a->radiusRod, b->radiusLines, result.linePoints);
@@ -1225,4 +1211,32 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 		}
 		++intervalIndex;
 	}		
+}
+
+void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
+{
+
+	leavesA.clear();
+	leavesB.clear();
+	r.linePoints.clear();
+	r.map.clear();
+	r.colonRadiiMap.clear();
+
+	ConstructLeavesBilinearSurfaceV7(endo, leavesA);
+	ConstructLeavesBilinearSurfaceV7(colon, leavesB);
+
+	NodeV7* rootA = BottomUpBVTreeV7(leavesA);
+	NodeV7* rootB = BottomUpBVTreeV7(leavesB);
+
+	//auto start = std::chrono::high_resolution_clock::now();
+	BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+	//auto end = std::chrono::high_resolution_clock::now();
+	//std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+	//BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
+	//r.DistPairsSampleInParallel();
+
+	r.endoRadius = endo.uniformRadius;
+	r.CalcCollisionPointsBilinear();
+
+	//std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 }

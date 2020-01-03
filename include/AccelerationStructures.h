@@ -71,6 +71,9 @@ struct CollisionResult
 
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>> colonRadiiMap;
 
+	unsigned int controlPointSegments {10};
+	unsigned int controlRadiiSegments {10};
+
 	float subRadius;
 	float endoRadius;
 
@@ -86,6 +89,15 @@ struct CollisionResult
 	std::vector<Eigen::Vector3f>& CalcCollisionPoints();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsCircle();
 	std::vector<Eigen::Vector3f>& CalcCollisionPointsBilinear();
+};
+
+struct SplineCollDet
+{
+	std::vector<NodeV7*> leavesA, leavesB;
+	CollisionResult r;
+
+
+	void CollisionCheck(SplineModel& endo, SplineModel& colon);
 };
 
 void SphereEnclosingSpheres(Sphere s0, Sphere s1, Sphere& s);

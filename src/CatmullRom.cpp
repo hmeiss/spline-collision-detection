@@ -90,6 +90,8 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 
 		splinePoints.push_back(C);
 	}
+	//splinePoints.push_back(p1);
+	//splinePoints.push_back(p2);
 }
 
 
