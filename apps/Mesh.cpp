@@ -265,3 +265,152 @@ void GenerateSphereMesh(Mesh& mesh, float radius, int sectorCount, int stackCoun
 		}
 	}
 }
+
+void GenerateAABBMesh(Mesh& mesh, const AABB& aabb)
+{
+	// Need overall 8 vertices	
+	mesh.m_vertices.reserve(8);
+
+	// 2 vertices availble trough min, max. 6 left
+	float dx = aabb.max[0] - aabb.min[0];
+	float dy = aabb.max[1] - aabb.min[1];
+	float dz = aabb.max[2] - aabb.min[2];
+
+	Vertex v[8];
+	v[0].position = aabb.min;
+	v[0].normal = Eigen::Vector3f(-1,-1,-1);
+	v[1].position = aabb.min + Eigen::Vector3f(dx,0,0);
+	v[1].normal = Eigen::Vector3f(1,-1,-1);
+	v[2].position = aabb.min + Eigen::Vector3f(dx,dy,0);
+	v[2].normal = Eigen::Vector3f(1,1,-1);
+	v[3].position = aabb.min + Eigen::Vector3f(0,dy,0);
+	v[3].normal = Eigen::Vector3f(-1,1,-1);
+
+	v[4].position = aabb.min + Eigen::Vector3f(0,0,dz);
+	v[4].normal = Eigen::Vector3f(-1,-1,1);
+	v[5].position = aabb.min + Eigen::Vector3f(dx,0,dz);
+	v[5].normal = Eigen::Vector3f(1,-1,1);
+	v[6].position = aabb.min + Eigen::Vector3f(dx,dy,dz);
+	v[6].normal = Eigen::Vector3f(1,1,1);
+	v[7].position = aabb.min + Eigen::Vector3f(0,dy,dz);
+	v[7].normal = Eigen::Vector3f(-1,1,1);
+
+	//// Back vertices	
+	//mesh.m_vertices.push_back(aabb.min);														// 0
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(dx,0,0));  // 1
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(dx,dy,0)); // 2
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(0,dy,0));	// 3
+
+	//// Front vertices
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(0,0,dz));	// 4
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(dx,0,dz)); // 5
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(dx,dy,dz));// 6
+	//mesh.m_vertices.push_back(aabb.min + Eigen::Vector3f(0,dy,dz));	// 7
+	
+	for (int i=0;i<8;i++)
+	{
+		v[i].normal.normalize();
+		v[i].texCoord = Eigen::Vector2f(0,0);
+		mesh.m_vertices.push_back(v[i]);
+	}
+
+	//
+	//		3---2
+	//	/	|	/	|
+	//	7	| 6 |
+	// 	| 0-+-1
+	//	|/  | /
+	//	4---5
+	// Six faces
+	
+	// Front
+	mesh.m_indices.push_back(4);
+	mesh.m_indices.push_back(5);
+	mesh.m_indices.push_back(6);
+
+	mesh.m_indices.push_back(6);
+	mesh.m_indices.push_back(7);
+	mesh.m_indices.push_back(4);
+
+	// Back
+	mesh.m_indices.push_back(3);
+	mesh.m_indices.push_back(2);
+	mesh.m_indices.push_back(1);
+	
+	mesh.m_indices.push_back(1);
+	mesh.m_indices.push_back(0);
+	mesh.m_indices.push_back(3);
+
+	// Top
+	mesh.m_indices.push_back(7);
+	mesh.m_indices.push_back(6);
+	mesh.m_indices.push_back(2);
+
+	mesh.m_indices.push_back(2);
+	mesh.m_indices.push_back(3);
+	mesh.m_indices.push_back(7);
+
+	// Bottom
+	mesh.m_indices.push_back(0);
+	mesh.m_indices.push_back(1);
+	mesh.m_indices.push_back(5);
+	
+	mesh.m_indices.push_back(5);
+	mesh.m_indices.push_back(4);
+	mesh.m_indices.push_back(0);
+	
+	// Right
+	mesh.m_indices.push_back(5);
+	mesh.m_indices.push_back(1);
+	mesh.m_indices.push_back(2);
+	
+	mesh.m_indices.push_back(2);
+	mesh.m_indices.push_back(6);
+	mesh.m_indices.push_back(5);
+
+	// Left
+	mesh.m_indices.push_back(0);
+	mesh.m_indices.push_back(4);
+	mesh.m_indices.push_back(7);
+	
+	mesh.m_indices.push_back(7);
+	mesh.m_indices.push_back(3);
+	mesh.m_indices.push_back(0);
+}
+
+
+void GenerateAABBFromLeavesV7(std::vector<NodeV7*> leaves, std::vector<Mesh>& meshes)
+{
+	for (NodeV7* leaf : leaves)
+	{
+		Mesh tmp;
+		meshes.push_back(tmp);
+		Mesh& mesh = meshes.back();
+		//mesh.m_model = Eigen::Translation3f(leaf->bv.pos);
+		//mesh.m_model = Eigen::Translation3f(5,0,0);
+		//GenerateSphereMesh(mesh, leaf->bv.r, 20, 20);
+		GenerateAABBMesh(mesh, leaf->bv);
+	}
+}
+
+void GenerateAABBFromTreeV7(NodeV7* root, std::vector<Mesh>& meshes)
+{
+	if (root == NULL)
+	{
+		std::cout << "NULL should not happen" << std::endl;
+		return;
+	}
+	Mesh tmp;
+	meshes.push_back(tmp);
+	Mesh& mesh = meshes.back();
+	//mesh.m_model = Eigen::Translation3f(root->bv.pos);
+	//mesh.m_model = Eigen::Translation3f(3,0,0);
+	//GenerateSphereMesh(mesh, root->bv.r, 20, 20);
+	GenerateAABBMesh(mesh, root->bv);
+	if (root->type == LEAF)
+	{
+		return;
+	}
+	GenerateAABBFromTreeV7(root->left, meshes);
+	GenerateAABBFromTreeV7(root->right, meshes);
+}

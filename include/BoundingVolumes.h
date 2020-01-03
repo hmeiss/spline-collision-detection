@@ -10,7 +10,7 @@ struct AABB
 	Eigen::Vector3f max;
 };
 
-int TestAABBs(AABB& a, AABB& b);
+int TestAABBs(const AABB& a, const AABB& b);
 
 int TestAABBs(AABB a, AABB b, const Eigen::Affine3f& ma, const Eigen::Affine3f& mb);
 
