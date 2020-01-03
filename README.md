@@ -10,10 +10,15 @@
 	- linePoint[i] contact point on endo
 	- linePoint[i+1] contact point on colon
 
+- This `CollisionResult` member can controll the accurancy/speed. Lower number -> faster
+    - `controlPointSegments` default 10
+    - `controlRadiiSegments` default 10
+    - How many points to interpolate between the SplineModel control Points and radius Points
+
 
 # Usage
-- Fill SplineModel
 - Create SplineCollDet
+- Fill or update SplineModel
 - Call SplineCollDet.CollisionCheck(endo, colon)
 - Lookup result in SplineCollDet.r.linePoints
 
