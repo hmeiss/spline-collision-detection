@@ -1,16 +1,16 @@
 # Collision detection between Endo & Colon
 
--struct `SplineModel`, see SplineHelper.h
+- struct `SplineModel`, see SplineHelper.h
 
--struct `SplineCollDet` with ```c++ CollisionCheck(SplineModel& endo, SplineModel& colon)``` method, see AccelerationStructures.h
+- struct `SplineCollDet` with ```c++ CollisionCheck(SplineModel& endo, SplineModel& colon)``` method, see AccelerationStructures.h
 
--`CollisionResult` member of `SplineCollDet`
+- `CollisionResult` member of `SplineCollDet`
 
-- `CollisionResult` has member `std::vector<Eigen::Vector3f> linePoints`:
+- `CollisionResult` has the member `std::vector<Eigen::Vector3f> linePoints` for contact information:
 	- linePoint[i] contact point on endo
-	- linePoint[i+1] contact point on colon  
-<br>
-<br>
+	- linePoint[i+1] contact point on colon
+
+
 - This `CollisionResult` member can controll the accurancy/speed. Lower number -> faster:
     - `controlPointSegments` default 10
     - `controlRadiiSegments` default 10
@@ -36,6 +36,8 @@
 
 
 # Build (lib + demo)
+
+Inside project directory:
 
 ```sh
 mkdir buildfolder  
