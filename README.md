@@ -6,7 +6,7 @@
 
 -CollisionResult member of SplineCollDet
 
--CollisionResult has 'std::vector<Eigen::Vector3f> linePoints':
+- CollisionResult has 'std::vector<Eigen::Vector3f> linePoints':
 	- linePoint[i] contact point on endo
 	- linePoint[i+1] contact point on colon
 
@@ -22,6 +22,6 @@
 
 # Build (lib + demo)
 
-mkdir buildfolder
-cd -B buildfolder -S .
+mkdir buildfolder  
+cmake -B buildfolder -S .  
 make -C buildfolder && ./buildfolder/apps/Demo
