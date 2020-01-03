@@ -8,7 +8,7 @@
 
 - `CollisionResult` has member `std::vector<Eigen::Vector3f> linePoints`:
 	- linePoint[i] contact point on endo
-	- linePoint[i+1] contact point on colon
+	- linePoint[i+1] contact point on colon  
 
 - This `CollisionResult` member can controll the accurancy/speed. Lower number -> faster
     - `controlPointSegments` default 10
