@@ -28,15 +28,3 @@ add_subdirectory(src)
 
 add_subdirectory(apps)
 
-#include_directories(${OPENGL_INCLUDE_DIR} 
-#                    ${EIGEN3_INCLUDE_DIR} 
-#                    ${GLEW_INCLUDE_DIRS}
-#                    extern/igl/include/)
-#
-#set(LIBS ${OPENGL_LIBRARIES} ${GLEW_LIBRARIES} glfw ${GL3W_LIBRARY} Eigen3::Eigen Threads::Threads)
-#
-## Add your project files
-#file(GLOB SRCFILES *.cpp)
-#add_executable(${PROJECT_NAME}_bin ${SRCFILES})
-#target_link_libraries(${PROJECT_NAME}_bin ${LIBS} )
-
