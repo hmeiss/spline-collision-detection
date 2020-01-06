@@ -229,6 +229,9 @@ struct Example7
 		//GenerateAABBMesh(s, aabb);
 		//s.m_color = Eigen::Vector4f(1,0,0,1);
 		//s.Buffer();
+
+		collDet.r.controlRadiiSegments = 10;
+		collDet.r.controlPointSegments = 10;
 	}
 
 	void Draw(float dt)
@@ -461,6 +464,8 @@ int main(int argc, char *argv[])
 	Example7 example7;
 
 	float dt = 0.0f;
+
+	unsigned int frameCounter = 0;
   // Main display routine
   while (!glfwWindowShouldClose(window))
   {
@@ -489,6 +494,9 @@ int main(int argc, char *argv[])
         std::this_thread::sleep_for(std::chrono::microseconds((int)(min_duration - duration)));
       }
     }
+		
+		//if (frameCounter++ == 1000)
+		//	break;
   }
   glfwDestroyWindow(window);
   glfwTerminate();
