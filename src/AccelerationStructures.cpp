@@ -1194,14 +1194,15 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 		array.reserve(circleSegments);
 		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
 		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
-		for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
+		//for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
+		Eigen::Vector3f radiusPos;
+		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
 		{
 			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
-			Eigen::Vector3f radiusPos;
-			if (i < circleSegments)
+			//if (i < circleSegments)
 				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
-			else
-				radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+			//else
+			//	radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
 
 			//posRadius[&(splinePoints[intervalIndex])] = radius;
 			// need basis
@@ -1209,6 +1210,9 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 			array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
 			previousRadiusPos = radiusPos;
 		}
+		radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+		array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
+		previousRadiusPos = radiusPos;
 		++intervalIndex;
 	}		
 }
