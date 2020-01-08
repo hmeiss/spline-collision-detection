@@ -93,9 +93,14 @@ struct CollisionResult
 
 struct SplineCollDet
 {
-	std::vector<NodeV7*> leavesA, leavesB;
 	CollisionResult r;
 
+	std::vector<NodeV7> leavesA, leavesB;
+	std::vector<NodeV7> nodesA, nodesB;
+	std::vector<NodeV7*> leavesPointer;
+
+	void ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<NodeV7>& leaves);
+	NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves, std::vector<NodeV7>& nodes);
 
 	void CollisionCheck(SplineModel& endo, SplineModel& colon);
 };
@@ -136,8 +141,6 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 //void GenerateSphereFromTreeV6(NodeV6* root, std::vector<Mesh>& meshes);
 
 
-NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves);
-void ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<NodeV7*>& leaves);
 void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result);
 void BVHCollisionBilinearSurfaceParallelV7(NodeV7* a, NodeV7* b, CollisionResult& result);
 

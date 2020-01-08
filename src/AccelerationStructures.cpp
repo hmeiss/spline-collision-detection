@@ -360,31 +360,37 @@ void CollisionResult::DistPairsSampleInParallelHelp(const unsigned int begin, co
 //	return ret;
 //}
 
-NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves)
+NodeV7* SplineCollDet::BottomUpBVTreeV7(std::vector<NodeV7*>& leaves, std::vector<NodeV7>& nodes)
 {
 	int numObjects = leaves.size();
-	bool left = true;
-	int li = 0;
-	int ri = numObjects - 1;
+	//bool left = true;
+	//int li = 0;
+	//int ri = numObjects - 1;
 
-	std::vector<NodeV7*>* tmp1 = new std::vector<NodeV7*>;
-	std::vector<NodeV7*>* tmp2 = new std::vector<NodeV7*>;
+	nodes.clear();
+	nodes.resize(numObjects - 1);
+
+	std::vector<NodeV7*> tmp11,tmp22;
+	std::vector<NodeV7*>* tmp1 = &tmp11;
+	std::vector<NodeV7*>* tmp2 = &tmp22;
 	tmp1->reserve(leaves.size());
 	tmp2->reserve(leaves.size());
 	*tmp1 = leaves;
+	unsigned int nodeCounter = 0;
 	while (numObjects > 1)
 	{
 		for (int i=0; i<tmp1->size();i+=2)
 		{
 			if (i+1 < tmp1->size())
 			{
-				NodeV7* newPair = new NodeV7;
-				newPair->type = NODE;
-				newPair->left = (*tmp1)[i];
-				newPair->right = (*tmp1)[i+1];
+				//NodeV7* newPair = new NodeV7;
+				NodeV7& newPair = nodes[nodeCounter++];
+				newPair.type = NODE;
+				newPair.left = (*tmp1)[i];
+				newPair.right = (*tmp1)[i+1];
 				//SphereEnclosingSpheres((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
-				AABBEnclosingAABBs((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair->bv);
-				tmp2->push_back(newPair);
+				AABBEnclosingAABBs((*tmp1)[i]->bv, (*tmp1)[i+1]->bv, newPair.bv);
+				tmp2->push_back(&newPair);
 			}
 			else
 			{
@@ -408,8 +414,8 @@ NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves)
 	// At the end both "pointers" (li,ri) point at the same index
 	
 	NodeV7* ret = (*tmp1)[0];
-	delete tmp1;
-	delete tmp2;
+	//delete tmp1;
+	//delete tmp2;
 
 	return ret;
 }
@@ -793,10 +799,12 @@ void RitterSphere(Sphere &s, std::vector<Eigen::Vector3f>& pt)
 //	}
 //}
 
-void ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<NodeV7*>& leaves)
+void SplineCollDet::ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<NodeV7>& leaves)
 {
 	const size_t numControlPoints = splineModel.controlPoints.size();
-	NodeV7* nodes = new NodeV7[numControlPoints - 3];
+	//NodeV7* nodes = new NodeV7[numControlPoints - 3];
+	leaves.clear();
+	leaves.resize(numControlPoints - 3);
 
 	for (int i=0; i<numControlPoints-3; i++)
 	{
@@ -806,31 +814,35 @@ void ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<Node
 		p2 = splineModel.controlPoints[i+2];
 		p3 = splineModel.controlPoints[i+3];
 
-		nodes[i].controlPoints.push_back(p0);
-		nodes[i].controlPoints.push_back(p1);
-		nodes[i].controlPoints.push_back(p2);
-		nodes[i].controlPoints.push_back(p3);
-		nodes[i].radiusRod = splineModel.uniformRadius;
+		leaves[i].controlPoints.clear();
+		leaves[i].controlPoints.reserve(4);
+		leaves[i].controlPoints.push_back(p0);
+		leaves[i].controlPoints.push_back(p1);
+		leaves[i].controlPoints.push_back(p2);
+		leaves[i].controlPoints.push_back(p3);
+		leaves[i].radiusRod = splineModel.uniformRadius;
 
-		nodes[i].type = LEAF;
-		nodes[i].left = NULL;
-		nodes[i].right = NULL;
+		leaves[i].type = LEAF;
+		leaves[i].left = NULL;
+		leaves[i].right = NULL;
 
 		//Eigen::Vector3f h = (p2-p1) * 0.5;
 		//nodes[i].bv.pos = h + p1;
 		//nodes[i].bv.pos = (p1+p2) * 0.5;
 		//nodes[i].bv.r = h.norm();
+
+		// Interpolate linear/bilinear
 		std::vector<const std::vector<Eigen::Vector3f>*> points;
 		points.push_back(&splineModel.controlRadiiPos[i+1]);
 		points.push_back(&splineModel.controlRadiiPos[i+2]);
-		CalculateAABBMinMax(points, nodes[i].bv.min, nodes[i].bv.max);
+		CalculateAABBMinMax(points, leaves[i].bv.min, leaves[i].bv.max);
 
 		// tmp/quick solution
 		//nodes[i].rodSurface = &rodSurface;
-		nodes[i].splineModel = &splineModel;
-		nodes[i].startCPIndex = i;
+		leaves[i].splineModel = &splineModel;
+		leaves[i].startCPIndex = i;
 
-		leaves.push_back(&nodes[i]);
+		//leaves.push_back(&nodes[i]);
 	}
 }
 
@@ -1220,8 +1232,8 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
 {
 
-	leavesA.clear();
-	leavesB.clear();
+	//leavesA.clear();
+	//leavesB.clear();
 	r.linePoints.clear();
 	r.map.clear();
 	r.colonRadiiMap.clear();
@@ -1229,8 +1241,19 @@ void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
 	ConstructLeavesBilinearSurfaceV7(endo, leavesA);
 	ConstructLeavesBilinearSurfaceV7(colon, leavesB);
 
-	NodeV7* rootA = BottomUpBVTreeV7(leavesA);
-	NodeV7* rootB = BottomUpBVTreeV7(leavesB);
+	leavesPointer.clear();
+	leavesPointer.reserve(leavesA.size());	
+	for (NodeV7& pNode : leavesA)
+		leavesPointer.push_back(&pNode);	
+
+	NodeV7* rootA = BottomUpBVTreeV7(leavesPointer, nodesA);
+
+	leavesPointer.clear();
+	leavesPointer.reserve(leavesB.size());	
+	for (NodeV7& pNode : leavesB)
+		leavesPointer.push_back(&pNode);	
+
+	NodeV7* rootB = BottomUpBVTreeV7(leavesPointer, nodesB);
 
 	//auto start = std::chrono::high_resolution_clock::now();
 	BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
