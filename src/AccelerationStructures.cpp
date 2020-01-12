@@ -370,9 +370,10 @@ NodeV7* SplineCollDet::BottomUpBVTreeV7(std::vector<NodeV7*>& leaves, std::vecto
 	nodes.clear();
 	nodes.resize(numObjects - 1);
 
-	std::vector<NodeV7*> tmp11,tmp22;
-	std::vector<NodeV7*>* tmp1 = &tmp11;
-	std::vector<NodeV7*>* tmp2 = &tmp22;
+	std::vector<NodeV7*>* tmp1 = &bvhBuild1;
+	std::vector<NodeV7*>* tmp2 = &bvhBuild2;
+	tmp1->clear();
+	tmp2->clear();
 	tmp1->reserve(leaves.size());
 	tmp2->reserve(leaves.size());
 	*tmp1 = leaves;
@@ -1255,15 +1256,15 @@ void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
 
 	NodeV7* rootB = BottomUpBVTreeV7(leavesPointer, nodesB);
 
-	//auto start = std::chrono::high_resolution_clock::now();
-	BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
-	//auto end = std::chrono::high_resolution_clock::now();
-	//std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
-	//BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
-	//r.DistPairsSampleInParallel();
+	////auto start = std::chrono::high_resolution_clock::now();
+	//BVHCollisionBilinearSurfaceV7(rootA, rootB, r);
+	////auto end = std::chrono::high_resolution_clock::now();
+	////std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+	////BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
+	////r.DistPairsSampleInParallel();
 
-	r.endoRadius = endo.uniformRadius;
-	r.CalcCollisionPointsBilinear();
+	//r.endoRadius = endo.uniformRadius;
+	//r.CalcCollisionPointsBilinear();
 
 	//std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 }

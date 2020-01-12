@@ -98,6 +98,8 @@ struct SplineCollDet
 	std::vector<NodeV7> leavesA, leavesB;
 	std::vector<NodeV7> nodesA, nodesB;
 	std::vector<NodeV7*> leavesPointer;
+	std::vector<NodeV7*> bvhBuild1;
+	std::vector<NodeV7*> bvhBuild2;
 
 	void ConstructLeavesBilinearSurfaceV7(SplineModel& splineModel, std::vector<NodeV7>& leaves);
 	NodeV7* BottomUpBVTreeV7(std::vector<NodeV7*>& leaves, std::vector<NodeV7>& nodes);

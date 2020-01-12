@@ -121,6 +121,8 @@ struct Example7
 	std::vector<Mesh> spheres; // debug
 	Mesh s;
 	std::vector<NodeV7*> leavesA, leavesB;
+	float collisionCheckTimeTotal = 0.0f;
+	unsigned int frameCounter = 0;
 	CollisionResult r;
 
 	SplineCollDet collDet;
@@ -241,8 +243,15 @@ struct Example7
 		auto start = std::chrono::high_resolution_clock::now();
 		collDet.CollisionCheck(endo.m_splineModel, colon.m_splineModel);
 		auto end = std::chrono::high_resolution_clock::now();
-		std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+
+		float collisionCheckTime = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+		collisionCheckTimeTotal += collisionCheckTime;
+		++frameCounter;
+		std::cout << "Collision check time (micro sec): " << collisionCheckTime << std::endl;
+		std::cout << "Collision check time avg (micro sec): " << collisionCheckTimeTotal / static_cast<float>(frameCounter) << std::endl;
 		std::cout << "Num collision points: " << collDet.r.linePoints.size() << std::endl;	
+		//std::cout << "Collision check time (micro sec): " << std::chrono::duration_cast<std::chrono::microseconds>(end - start).count() << std::endl;
+		//std::cout << "Num collision points: " << collDet.r.linePoints.size() << std::endl;	
 		
 		line->m_vertices = collDet.r.linePoints;
 		line->Buffer();
