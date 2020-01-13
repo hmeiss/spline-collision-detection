@@ -8,7 +8,9 @@ set (CMAKE_CXX_STANDARD 11)
 #Verbose Makefile Build
 set(CMAKE_VERBOSE_MAKEFILE On)
 
-#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -msse -msse2 -msse3")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -msse -msse2 -msse3 -ffast-math")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math")
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math -fno-math-errno")
 
 # OpenGL
 find_package(OpenGL REQUIRED)
@@ -36,5 +38,10 @@ ADD_CUSTOM_TARGET(debug
 
 ADD_CUSTOM_TARGET(release
   COMMAND ${CMAKE_COMMAND} -DCMAKE_BUILD_TYPE=Release ${CMAKE_SOURCE_DIR}
+  COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target all
+  COMMENT "Creating the executable in the release mode.")
+
+ADD_CUSTOM_TARGET(minsizerel
+	COMMAND ${CMAKE_COMMAND} -DCMAKE_BUILD_TYPE=MinSizeRel ${CMAKE_SOURCE_DIR}
   COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target all
   COMMENT "Creating the executable in the release mode.")
