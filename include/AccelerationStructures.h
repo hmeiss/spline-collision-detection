@@ -10,6 +10,12 @@
 #include "ThreadPool.h"
 #include <mutex>
 
+#include <unsupported/Eigen/AlignedVector3>
+
+#define EIGEN_VECTORIZE_SSE4_2
+#define EIGEN_VECTORIZE_SSE4_1
+#define EIGEN_VECTORIZE_SSSE3
+#define EIGEN_VECTORIZE_SSE3
 
 
 #define EPSILON 0.000001
@@ -72,7 +78,6 @@ struct CollisionResult
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>> colonRadiiMap;
 
 	unsigned int controlPointSegments {10};
-	unsigned int controlRadiiSegments {10};
 
 	float subRadius;
 	float endoRadius;

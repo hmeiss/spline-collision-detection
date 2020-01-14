@@ -1,11 +1,5 @@
 #include "AccelerationStructures.h"
 #include <iostream>
-#include <unsupported/Eigen/AlignedVector3>
-
-#define EIGEN_VECTORIZE_SSE4_2
-#define EIGEN_VECTORIZE_SSE4_1
-#define EIGEN_VECTORIZE_SSSE3
-#define EIGEN_VECTORIZE_SSE3
 
 
 
@@ -112,7 +106,7 @@ std::vector<Eigen::Vector3f>& CollisionResult::CalcCollisionPointsBilinear()
 			const Eigen::Vector3f& v = radiusLines[j].second - radiusLines[j].first;
 			const Eigen::Vector3f& w = *(it->first) - radiusLines[j].first;
 			float c1,c2;
-			Eigen::Vector3f Pb;
+			Eigen::Vector3f Pb (1,1,1);
 			float dist;
 			const Eigen::Vector3f* shortestPointToLine;
 			if ( (c1 = w.dot(v)) <= 0.0f )
@@ -1058,7 +1052,7 @@ void BVHCollisionBilinearSurfaceV7(NodeV7* a, NodeV7* b, CollisionResult& result
 		if (b->splinePoints.empty())
 		{
 			CatmullRom::Evaluate(b->controlPoints, b->splinePoints, result.controlPointSegments, 1.0); 
-			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, result.controlRadiiSegments);
+			LinearInterpolateRadiusBilinearV6(b->splineModel, b->startCPIndex, result.colonRadiiMap, b->splinePoints, result.controlPointSegments);
 		}
 		DistSampleCPU(a->splinePoints, b->splinePoints, a->radiusRod, result.map); 
 
@@ -1196,7 +1190,7 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>>& colonRadiiMap,
 	std::vector<Eigen::Vector3f>& splinePoints, const unsigned int nSegments)
 {
-	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::AlignedVector3<float>,Eigen::AlignedVector3<float>>>> colonRadiiMapSIMD;
+	//std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::AlignedVector3<float>,Eigen::AlignedVector3<float>>>> colonRadiiMapSIMD;
 
 	const float delta = 1.0f / static_cast<float>(nSegments);
 
@@ -1205,30 +1199,26 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 
 	const unsigned int circleSegments = splineModel->controlRadii[indexP1].size();
 	//colonRadiiMap.reserve(nSegments);
-	colonRadiiMapSIMD.reserve(nSegments);
+	//colonRadiiMap.reserve(nSegments * 1000);
 
 	unsigned int intervalIndex = 0;
 	// need to interpolate positions instead of radi
 	for (float t=delta;t<1.0f;t+=delta) // first vec
 	{
 		//colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
-		colonRadiiMapSIMD[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::AlignedVector3<float>,Eigen::AlignedVector3<float>>>();
-		std::vector<std::pair<Eigen::AlignedVector3<float>,Eigen::AlignedVector3<float>>>& array =	colonRadiiMapSIMD[&(splinePoints[intervalIndex])];
+		colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
+		std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& array =	colonRadiiMap[&(splinePoints[intervalIndex])];
 		array.reserve(circleSegments);
 		//float previousRadius = (1-t) * splineModel->controlRadii[indexP1][0] + t * splineModel->controlRadii[indexP2][0];
-		Eigen::AlignedVector3<float> a = splineModel->controlRadiiPos[indexP1][0];
-		Eigen::AlignedVector3<float> b = splineModel->controlRadiiPos[indexP2][0];
-		Eigen::AlignedVector3<float> previousRadiusPos = (1-t) * a + t * b;
-		Eigen::AlignedVector3<float> firstPos = previousRadiusPos;
+		Eigen::Vector3f previousRadiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
+		Eigen::Vector3f firstPos = previousRadiusPos;
 		//for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
-		Eigen::AlignedVector3<float> radiusPos(1,1,1);
+		Eigen::Vector3f radiusPos;
 		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
 		{
-			a = splineModel->controlRadiiPos[indexP1][i];
-			b = splineModel->controlRadiiPos[indexP2][i];
 			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
 			//if (i < circleSegments)
-				radiusPos = (1-t) * a + t * b;
+			radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
 			//else
 			//	radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
 
@@ -1243,6 +1233,7 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 		//previousRadiusPos = radiusPos;
 		++intervalIndex;
 	}		
+	//colonRadiiMap = colonRadiiMapSIMD;
 
 
 	//const float delta = 1.0f / static_cast<float>(nSegments);
@@ -1293,6 +1284,7 @@ void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
 	r.linePoints.clear();
 	r.map.clear();
 	r.colonRadiiMap.clear();
+	//r.colonRadiiMap.reserve(r.controlPointSegments * colon.controlPoints.size());
 
 	ConstructLeavesBilinearSurfaceV7(endo, leavesA);
 	ConstructLeavesBilinearSurfaceV7(colon, leavesB);
@@ -1318,8 +1310,8 @@ void SplineCollDet::CollisionCheck(SplineModel& endo, SplineModel& colon)
 	//BVHCollisionBilinearSurfaceParallelV7(rootA, rootB, r);
 	//r.DistPairsSampleInParallel();
 
-	//r.endoRadius = endo.uniformRadius;
-	//r.CalcCollisionPointsBilinear();
+	r.endoRadius = endo.uniformRadius;
+	r.CalcCollisionPointsBilinear();
 
 	std::cout << "number of coll points: " << r.linePoints.size() << std::endl;	
 }
