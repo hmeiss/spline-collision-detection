@@ -1219,6 +1219,7 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 		Eigen::AlignedVector3<float> a = splineModel->controlRadiiPos[indexP1][0];
 		Eigen::AlignedVector3<float> b = splineModel->controlRadiiPos[indexP2][0];
 		Eigen::AlignedVector3<float> previousRadiusPos = (1-t) * a + t * b;
+		Eigen::AlignedVector3<float> firstPos = previousRadiusPos;
 		//for (unsigned int i=1; i<circleSegments+1; i++) // sec. vec
 		Eigen::AlignedVector3<float> radiusPos(1,1,1);
 		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
@@ -1238,7 +1239,7 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 			previousRadiusPos = radiusPos;
 		}
 		//radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
-		//array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
+		array.emplace_back(std::make_pair(previousRadiusPos, firstPos));
 		//previousRadiusPos = radiusPos;
 		++intervalIndex;
 	}		
