@@ -65,11 +65,12 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 	//float delta = (t2-t1) / float(nSegments);
 	float delta = 1.0f / float(nSegments);
 
-	//splinePoints.reserve(nSegments);
+	//splinePoints.reserve(nSegments+1);
+	splinePoints.push_back(p1);
 	//Eigen::Vector3f* points = new Eigen::Vector3f[nSegments];
 	//int i = 0;
 	//for (float t=t1; t<t2; t+=delta)
-	for (float t=delta; t<1; t+=delta)
+	for (float t=delta; t<1.0f; t+=delta)
 	{
 		//Eigen::Vector3f A1 = (t1-t)/(t1-t0)*p0 + (t-t0)/(t1-t0)*p1;
 		//Eigen::Vector3f A2 = (t2-t)/(t2-t1)*p1 + (t-t1)/(t2-t1)*p2;
@@ -90,7 +91,6 @@ void CatmullRom::Evaluate(std::vector<Eigen::Vector3f>& controlPoints,
 
 		splinePoints.push_back(C);
 	}
-	//splinePoints.push_back(p1);
 	//splinePoints.push_back(p2);
 }
 

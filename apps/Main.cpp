@@ -232,7 +232,7 @@ struct Example7
 		//s.m_color = Eigen::Vector4f(1,0,0,1);
 		//s.Buffer();
 
-		collDet.r.controlPointSegments = 10;
+		collDet.r.controlPointSegments = 5;
 	}
 
 	void Draw(float dt)

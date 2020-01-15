@@ -12,7 +12,7 @@
 
 
 - This `CollisionResult` member can controll the accurancy/speed. Lower number -> faster:
-    - `controlPointSegments` default 10
+    - `controlPointSegments` default 5 [1,..] 
     - How many points to interpolate between the SplineModel control points 
 
 

@@ -77,7 +77,7 @@ struct CollisionResult
 
 	std::unordered_map<Eigen::Vector3f*, std::vector<std::pair<Eigen::Vector3f, Eigen::Vector3f>>> colonRadiiMap;
 
-	unsigned int controlPointSegments {10};
+	unsigned int controlPointSegments {5};
 
 	float subRadius;
 	float endoRadius;
