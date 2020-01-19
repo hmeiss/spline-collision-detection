@@ -3,6 +3,7 @@ set(EIGEN3_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/eigen-3.3.7 CACHE PATH "")
 
 
 ### GLEW
+add_definitions(-DGLEW_STATIC)
 add_library(glew glew-2.1.0/src/glew.c)
 
 target_include_directories(glew PUBLIC glew-2.1.0/include)

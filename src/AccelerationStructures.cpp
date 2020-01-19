@@ -1203,7 +1203,9 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 
 	unsigned int intervalIndex = 1;
 	// need to interpolate positions instead of radi
-	for (float t=delta;t<1.0f;t+=delta) // first vec
+	float t = delta;
+	//for (float t=delta;t<1.0f;t+=delta) // first vec
+	for (;intervalIndex < nSegments; intervalIndex++)
 	{
 		//colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
 		colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
@@ -1216,22 +1218,14 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 		Eigen::Vector3f radiusPos;
 		for (unsigned int i=1; i<circleSegments; i++) // sec. vec
 		{
-			//float radius = (1-t) * splineModel->controlRadii[indexP1][i] + t * splineModel->controlRadii[indexP2][i];
-			//if (i < circleSegments)
 			radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][i] + t * splineModel->controlRadiiPos[indexP2][i];
-			//else
-			//	radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
 
-			//posRadius[&(splinePoints[intervalIndex])] = radius;
-			// need basis
-			// rodSurface.m_surface.m_mesh.m_vertices[(i+1) * nCirclePoints + j-1].position
 			array.emplace_back(std::make_pair(previousRadiusPos, radiusPos));
 			previousRadiusPos = radiusPos;
 		}
-		//radiusPos = (1-t) * splineModel->controlRadiiPos[indexP1][0] + t * splineModel->controlRadiiPos[indexP2][0];
 		array.emplace_back(std::make_pair(previousRadiusPos, firstPos));
-		//previousRadiusPos = radiusPos;
-		++intervalIndex;
+		//++intervalIndex;
+		t += delta;
 	}	
 
 	colonRadiiMap[&(splinePoints[0])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
@@ -1241,15 +1235,16 @@ void LinearInterpolateRadiusBilinearV6(const SplineModel* splineModel, const uns
 	{
 		arrayP1.emplace_back(std::make_pair(splineModel->controlRadiiPos[indexP1][i-1], splineModel->controlRadiiPos[indexP1][i]));
 	}
+	arrayP1.emplace_back(std::make_pair(splineModel->controlRadiiPos[indexP1][0], splineModel->controlRadiiPos[indexP1][circleSegments-1]));
 
-	colonRadiiMap[&(splinePoints[intervalIndex])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
-	std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& arrayP2 =	colonRadiiMap[&(splinePoints[intervalIndex])];
+	colonRadiiMap[&(splinePoints[intervalIndex-1])] = std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>();
+	std::vector<std::pair<Eigen::Vector3f,Eigen::Vector3f>>& arrayP2 =	colonRadiiMap[&(splinePoints[intervalIndex-1])];
 	arrayP2.reserve(circleSegments);
 	for (unsigned int i=1; i<circleSegments; i++) // sec. vec
 	{
 		arrayP2.emplace_back(std::make_pair(splineModel->controlRadiiPos[indexP2][i-1], splineModel->controlRadiiPos[indexP2][i]));
 	}
-	
+	arrayP2.emplace_back(std::make_pair(splineModel->controlRadiiPos[indexP2][0], splineModel->controlRadiiPos[indexP2][circleSegments - 1]));
 
 	//const float delta = 1.0f / static_cast<float>(nSegments);
 

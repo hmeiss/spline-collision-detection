@@ -23,23 +23,10 @@ set(CMAKE_BUILD_SHARED_LIBS TRUE)
 
 # OpenGL
 find_package(OpenGL REQUIRED)
-
-# GLFW
-#find_package(glfw3 REQUIRED)
-#message(STATUS "Found GLFW3 in ${GLFW3_INCLUDE_DIR}")
-
-# Eigen
-#find_package (Eigen3 3.3 REQUIRED NO_MODULE)
-add_subdirectory(external)
-
-#message(STATUS "Eigen ${EIGEN_INCLUDE_DIR}")
-
-# Glew
-#find_package(GLEW REQUIRED)
 find_package (Threads)
 
+add_subdirectory(external)
 add_subdirectory(src)
-
 add_subdirectory(apps)
 
 

@@ -1,3 +1,4 @@
+add_definitions(-D_USE_MATH_DEFINES -DGLEW_STATIC)
 file(GLOB SRCFILES *.cpp)
 add_executable(Demo ${SRCFILES})
 target_compile_features(Demo PRIVATE cxx_std_11)
