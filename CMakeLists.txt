@@ -13,18 +13,29 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -msse -msse2 -msse4")
 #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math")
 #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math -fno-math-errno")
 
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_DEBUG_POSTFIX "_d")
+set(CMAKE_RELWITHDEBINFO_POSTFIX "_rd")
+set(CMAKE_MINSIZEREL_POSTFIX "_ms")
+set(CMAKE_BUILD_SHARED_LIBS TRUE)
+
 # OpenGL
 find_package(OpenGL REQUIRED)
 
 # GLFW
-find_package(glfw3 REQUIRED)
-message(STATUS "Found GLFW3 in ${GLFW3_INCLUDE_DIR}")
+#find_package(glfw3 REQUIRED)
+#message(STATUS "Found GLFW3 in ${GLFW3_INCLUDE_DIR}")
 
 # Eigen
-find_package (Eigen3 3.3 REQUIRED NO_MODULE)
+#find_package (Eigen3 3.3 REQUIRED NO_MODULE)
+add_subdirectory(external)
+
+#message(STATUS "Eigen ${EIGEN_INCLUDE_DIR}")
 
 # Glew
-find_package(GLEW REQUIRED)
+#find_package(GLEW REQUIRED)
 find_package (Threads)
 
 add_subdirectory(src)
