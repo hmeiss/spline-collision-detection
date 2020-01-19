@@ -40,6 +40,14 @@ Inside project directory:
 
 ```sh
 mkdir buildfolder  
-cmake -B buildfolder -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=[STATIC|SHARED]
-make -C buildfolder && ./buildfolder/apps/Demo
+cmake -B buildfolder -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=[ON|OFF]
+make -C buildfolder && ./buildfolder/bin/Demo
 ```
+
+Executable is inside `bin` folder and libraries in `lib`.
+
+# Demo
+
+- FPS Camera control: `W,A,S,D` + Mouse 
+- `I` toggle polygon rendering: Point, Line, Fill
+- `F` toggle: Flashlight
