@@ -44,7 +44,12 @@ cmake -B buildfolder -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=[ON|OFF
 make -C buildfolder && ./buildfolder/bin/Demo
 ```
 
+Lib is currently only static linkable at windows.
 Executable is inside `bin` folder and libraries in `lib`.
+
+## Demo build and run
+At windows compiling with visual studio (VS), copy the `shader` folder and `VolumetricSpline.txt`
+inside the `buildfolder/apps/` or inside `bin` folder for running outside of VS.
 
 # Demo
 

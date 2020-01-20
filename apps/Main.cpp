@@ -503,8 +503,8 @@ int main(int argc, char *argv[])
       }
     }
 		
-		if (frameCounter++ == 1000)
-			break;
+		//if (frameCounter++ == 1000)
+		//	break;
   }
   glfwDestroyWindow(window);
   glfwTerminate();
